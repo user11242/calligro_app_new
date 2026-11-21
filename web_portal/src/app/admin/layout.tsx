@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { auth, db } from "@/shared/firebase/client";
 import { doc, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, Wallet, UserCheck, FileText, BarChart3, LogOut, Loader2, Menu, X, Lock, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, Wallet, UserCheck, FileText, BarChart3, LogOut, Loader2, Menu, X, Lock, ShieldCheck, Award } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -152,6 +152,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const menuItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
+    { icon: Award, label: "Certificates Hub", href: "/admin/certificates" },
     { icon: ShieldCheck, label: "Order Audit", href: "/admin/orders" },
     { icon: Wallet, label: "Finance & Oversight", href: "/admin/finance" },
     { icon: BarChart3, label: "Course Analytics", href: "/admin/analytics" },

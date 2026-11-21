@@ -13,6 +13,7 @@ import {
   issueAllPendingCertificates,
   issueCertificate,
   loadTeacherCertificates,
+  loadAdminAllCertificates,
   type IssueCertificateParams,
 } from "@/features/certificates/server/certificates.server";
 
@@ -46,4 +47,9 @@ export async function issueAllPendingCertificatesAction(idToken: string, courseI
 /** Courses, certificates and enrolled students of [teacherId] (that teacher or an admin). */
 export async function getTeacherCertificatesDataAction(idToken: string, teacherId: string) {
   return run(idToken, "getTeacherCertificatesDataAction", (caller) => loadTeacherCertificates(adminDb, caller, teacherId));
+}
+
+/** Global overview of all courses, certificates, teachers, and students for the Admin Certificates Hub. */
+export async function getAdminCertificatesDataAction(idToken: string) {
+  return run(idToken, "getAdminCertificatesDataAction", (caller) => loadAdminAllCertificates(adminDb, caller));
 }

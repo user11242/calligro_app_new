@@ -256,3 +256,136 @@ export async function loadTeacherCertificates(db: Firestore, caller: Caller, tea
     studentsByCourse,
   };
 }
+
+/** All courses, certificates, teachers, and enrolled students for the Admin Certificates Hub. */
+export async function loadAdminAllCertificates(db: Firestore, caller: Caller) {
+  if (!caller.isAdmin) {
+    throw new CertificateRefused("Admins only.");
+  }
+
+  // 1. Fetch all courses
+  const coursesSnap = await db.collection("courses").get();
+  const courses: Record<string, any>[] = coursesSnap.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
+      courseName: data.courseName || data.courseTitle || data.title || "Untitled Course",
+      enrolledStudents: Array.isArray(data.enrolledStudents) ? data.enrolledStudents.map(String) : [],
+      teacherId: String(data.teacherId || ""),
+      totalHours: typeof data.totalHours === "number" ? data.totalHours : (data.durationHours || null),
+      thumbnailUrl: data.thumbnailUrl || data.imageUrl || null,
+      ...data,
+    };
+  });
+
+  // 2. Fetch all certificates
+  const certsSnap = await db.collection("certificates").get();
+  const certificates: Record<string, any>[] = certsSnap.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
+      ...data,
+      issueDate: data.issueDate?.toDate ? data.issueDate.toDate().toISOString() : (typeof data.issueDate === "string" ? data.issueDate : null),
+    };
+  });
+
+  // 3. Collect all user IDs we need to resolve (teachers and students)
+  const userIdsToFetch = new Set<string>();
+
+  courses.forEach((c) => {
+    if (c.teacherId) userIdsToFetch.add(c.teacherId);
+  });
+  certificates.forEach((cert) => {
+    if (cert.teacherId) userIdsToFetch.add(cert.teacherId);
+    if (cert.studentId) userIdsToFetch.add(cert.studentId);
+  });
+  courses.forEach((c) => {
+    (c.enrolledStudents || []).forEach((uid: string) => userIdsToFetch.add(uid));
+  });
+
+  // Fetch all users with role 'teacher' as well so any teacher is listed
+  const teacherUsersSnap = await db.collection("users").where("role", "==", "teacher").get();
+  const userDetailsMap: Record<string, any> = {};
+  const teachersMap: Record<string, any> = {};
+
+  teacherUsersSnap.docs.forEach((docSnap) => {
+    const u = docSnap.data();
+    const info = {
+      id: docSnap.id,
+      name: u.name || u.displayName || u.email?.split("@")[0] || "Teacher",
+      email: u.email || "",
+      photoUrl: u.photoUrl || u.profilePic || u.avatarUrl || null,
+      signatureUrl: u.signatureUrl || null,
+      role: u.role || "teacher",
+    };
+    userDetailsMap[docSnap.id] = info;
+    teachersMap[docSnap.id] = info;
+  });
+
+  // Fetch all remaining users in chunks
+  const missingIds = Array.from(userIdsToFetch).filter((uid) => !userDetailsMap[uid]);
+  const CHUNK_SIZE = 200;
+  for (let i = 0; i < missingIds.length; i += CHUNK_SIZE) {
+    const chunk = missingIds.slice(i, i + CHUNK_SIZE);
+    const refs = chunk.map((uid) => db.collection("users").doc(uid));
+    try {
+      const docSnaps = await db.getAll(...refs);
+      docSnaps.forEach((docSnap) => {
+        if (docSnap.exists) {
+          const u = docSnap.data()!;
+          const info = {
+            id: docSnap.id,
+            name: u.name || u.displayName || u.email?.split("@")[0] || "User",
+            email: u.email || "",
+            photoUrl: u.photoUrl || u.profilePic || u.avatarUrl || null,
+            signatureUrl: u.signatureUrl || null,
+            role: u.role || "user",
+          };
+          userDetailsMap[docSnap.id] = info;
+          if (info.role === "teacher" || courses.some((c) => c.teacherId === docSnap.id)) {
+            teachersMap[docSnap.id] = info;
+          }
+        } else {
+          userDetailsMap[docSnap.id] = { id: docSnap.id, name: "User", email: "" };
+        }
+      });
+    } catch {
+      chunk.forEach((uid) => {
+        if (!userDetailsMap[uid]) {
+          userDetailsMap[uid] = { id: uid, name: "User", email: "" };
+        }
+      });
+    }
+  }
+
+  // Enrich certificates with teacher details if missing
+  certificates.forEach((cert) => {
+    if (cert.teacherId && userDetailsMap[cert.teacherId]) {
+      const t = userDetailsMap[cert.teacherId];
+      if (!cert.teacherName) cert.teacherName = t.name;
+      if (!cert.teacherSignatureUrl && t.signatureUrl) cert.teacherSignatureUrl = t.signatureUrl;
+    }
+    if (cert.studentId && userDetailsMap[cert.studentId]) {
+      const s = userDetailsMap[cert.studentId];
+      if (!cert.studentName) cert.studentName = s.name;
+      cert.studentEmail = s.email;
+    }
+  });
+
+  // Map enrolled students per course
+  const studentsByCourse: Record<string, any[]> = {};
+  courses.forEach((c) => {
+    studentsByCourse[c.id] = (c.enrolledStudents || []).map((uid: string) => {
+      return userDetailsMap[uid] || { id: uid, name: "Student", email: "" };
+    });
+  });
+
+  return {
+    success: true as const,
+    teachers: Object.values(teachersMap),
+    courses,
+    certificates,
+    studentsByCourse,
+    userDetailsMap,
+  };
+}
