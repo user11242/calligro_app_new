@@ -86,7 +86,6 @@ import 'package:calligro_app/features/auth/widgets/google_register_widgets/step_
 import 'package:calligro_app/features/auth/widgets/google_register_widgets/step_teacher_finish.dart';
 import 'package:calligro_app/features/auth/widgets/google_register_widgets/step_student_finish.dart';
 import 'package:calligro_app/features/auth/widgets/google_register_widgets/step_teacher_portfolio.dart';
-import 'package:calligro_app/features/meet/application/connection_quality_monitor.dart';
 import 'package:calligro_app/features/meet/presentation/pages/calligro_pre_join_page.dart';
 import 'package:calligro_app/features/meet/presentation/pages/calligro_meet_page.dart';
 import 'package:calligro_app/features/gallery/domain/gallery_models.dart';

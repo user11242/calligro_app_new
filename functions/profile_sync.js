@@ -1,6 +1,6 @@
 /**
  * Keeps the copies of a user's name / photo up to date after they edit their
- * profile: their courses, community posts, comments and replies.
+ * profile: their courses, community posts, comments, replies and certificates.
  *
  * Runs on the server with a BulkWriter, so there is no 500-write batch limit
  * and the app's save stays instant. (Before, the app rewrote everything in
@@ -26,6 +26,9 @@ async function syncProfileCopies(db, uid, profile) {
     ["posts", db.collection("community_posts").where("userId", "==", uid), { userName: name, userImageUrl: photo }],
     ["comments", db.collectionGroup("comments").where("userId", "==", uid), { userName: name, userPhotoUrl: photo }],
     ["replies", db.collectionGroup("replies").where("userId", "==", uid), { userName: name, userPhotoUrl: photo }],
+    // A certificate shows the person's current name (as a student, and as the teacher who issued it).
+    ["certificates", db.collection("certificates").where("studentId", "==", uid), { studentName: name }],
+    ["issued certificates", db.collection("certificates").where("teacherId", "==", uid), { teacherName: name }],
   ];
 
   const writer = db.bulkWriter();

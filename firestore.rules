@@ -70,7 +70,10 @@ service cloud.firestore {
       allow get: if true; 
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
       allow update: if isSignedIn() && request.resource.data.uid == request.auth.uid && resource.data.uid == request.auth.uid;
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      // Releasing your own reservation. Deleting one that does not exist is harmless and
+      // must pass: the store app (1.0.24) always deletes the old name's reservation when
+      // you rename, and older accounts have none, so the whole rename batch failed.
+      allow delete: if isAdmin() || (isSignedIn() && (resource == null || resource.data.uid == request.auth.uid));
     }
 
     match /locked_emails/{email} {

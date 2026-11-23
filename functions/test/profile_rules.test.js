@@ -54,8 +54,19 @@ describe('saving your profile (as the app does it)', () => {
     return assertSucceeds(b.commit());
   });
 
-  it('…but deleting a reservation that does not exist is refused (why the app skips it)', () =>
-    assertFails(deleteDoc(doc(as('s1'), 'locked_usernames/old student'))));
+  it('deleting a reservation that does not exist is harmless and allowed', () =>
+    assertSucceeds(deleteDoc(doc(as('s1'), 'locked_usernames/old student'))));
+
+  it('store app 1.0.24 rename (always deletes the old reservation, even when there is none) succeeds', () => {
+    const db = as('s1');
+    const b = writeBatch(db);
+    const p = profile({ name: 'مازن البرعي', name_lower: 'مازن البرعي', phone: '' });
+    b.set(doc(db, 'users/s1'), p, { merge: true });
+    b.set(doc(db, 'students/s1'), p, { merge: true });
+    b.delete(doc(db, 'locked_usernames/old student')); // never existed for this older account
+    b.set(doc(db, 'locked_usernames/مازن البرعي'), { uid: 's1', createdAt: serverTimestamp() });
+    return assertSucceeds(b.commit());
+  });
 
   it('a phone change moves the phone reservation', () => {
     const db = as('t1');

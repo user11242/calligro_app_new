@@ -45,7 +45,7 @@ test('name / photo changes are detected; other edits are ignored', () => {
 
 test('updates the user\'s courses, posts, comments AND replies; nobody else\'s', async () => {
   const counts = await syncProfileCopies(db, 't1', { name: 'New Name', photoUrl: 'new.jpg' });
-  expect(counts).toEqual({ courses: 1, posts: 1, comments: 1, replies: 1 });
+  expect(counts).toEqual({ courses: 1, posts: 1, comments: 1, replies: 1, certificates: 0, 'issued certificates': 0 });
 
   expect((await db.doc('courses/c1').get()).data()).toMatchObject({ teacherName: 'New Name', teacherProfilePic: 'new.jpg' });
   expect((await db.doc('community_posts/p1').get()).data()).toMatchObject({ userName: 'New Name', userImageUrl: 'new.jpg' });
@@ -72,4 +72,16 @@ test('no 500-write limit: hundreds of copies are all updated', async () => {
 test('a missing photo is written as an empty string, never undefined', async () => {
   await syncProfileCopies(db, 't1', { name: 'No Photo' });
   expect((await db.doc('community_posts/p1').get()).get('userImageUrl')).toBe('');
+});
+
+test('certificates show the current name: the student\'s, and the issuing teacher\'s', async () => {
+  await db.doc('certificates/k1').set({ studentId: 's9', studentName: 'Old Student', teacherId: 't9', teacherName: 'Old Teacher', courseName: 'Ruqaa' });
+  await db.doc('certificates/k2').set({ studentId: 'someone', studentName: 'Someone', teacherId: 't9', teacherName: 'Old Teacher' });
+
+  expect((await syncProfileCopies(db, 's9', { name: 'مازن البرعي', photoUrl: '' })).certificates).toBe(1);
+  expect((await db.doc('certificates/k1').get()).data()).toMatchObject({ studentName: 'مازن البرعي', teacherName: 'Old Teacher', courseName: 'Ruqaa' });
+
+  expect((await syncProfileCopies(db, 't9', { name: 'Ustadh Ali', photoUrl: '' }))['issued certificates']).toBe(2);
+  expect((await db.doc('certificates/k1').get()).get('teacherName')).toBe('Ustadh Ali');
+  expect((await db.doc('certificates/k2').get()).data()).toMatchObject({ studentName: 'Someone', teacherName: 'Ustadh Ali' });
 });
