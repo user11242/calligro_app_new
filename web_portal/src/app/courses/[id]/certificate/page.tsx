@@ -90,19 +90,16 @@ export default function CertificatePage() {
         // Determine which student's certificate is being viewed
         const effectiveStudentId = (isTeacher && targetStudentId) ? targetStudentId : user.uid;
 
-        if (effectiveStudentId !== user.uid) {
-          // Teacher viewing student's certificate: fetch student's profile name
-          const sRef = doc(db, "users", effectiveStudentId);
-          const sSnap = await getDoc(sRef);
-          if (sSnap.exists()) {
-            const sData = sSnap.data();
-            setStudentName(sData.name || sData.displayName || sData.email?.split('@')[0] || "Student");
-          } else {
-            setStudentName("Student");
-          }
-        } else {
-          setStudentName(user.displayName || user.email?.split('@')[0] || "Student");
-        }
+        // The name on the certificate is the student's PROFILE name (users/{uid}.name), for the
+        // student and the teacher alike. The sign-in account's displayName is NOT used: the app
+        // does not update it when someone renames, so it kept showing the old name.
+        const sSnap = await getDoc(doc(db, "users", effectiveStudentId));
+        const sData = sSnap.exists() ? sSnap.data() : undefined;
+        setStudentName(
+          sData?.name || sData?.displayName ||
+          (effectiveStudentId === user.uid ? user.displayName || user.email?.split("@")[0] : undefined) ||
+          "Student",
+        );
 
         // Fetch verification ID
         const certsRef = collection(db, "certificates");
