@@ -1,101 +1,125 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { db } from "@/shared/firebase/client";
-import { watchTeachers } from "@/features/teachers/data/teachers";
-import { isListedTeacher } from "@/features/teachers/domain/listedTeachers";
+import { getTeacherDirectory } from "@/features/teachers/data/teachers";
+import { matchesTeacher, type TeacherSummary } from "@/features/teachers/domain/teacherSummary";
 import Navbar from "@/shared/ui/Navbar";
 import TeacherCard from "@/features/teachers/ui/TeacherCard";
-import { Loader2, Users, Search } from "lucide-react";
+import { Search, Users, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTranslation } from "@/shared/i18n/useTranslation";
+import { countText } from "@/shared/i18n/plural";
+
+function CardSkeleton() {
+  return (
+    <div className="rounded-3xl border border-white/[0.06] bg-white/[0.03] p-2 animate-pulse">
+      <div className="aspect-square rounded-[20px] bg-white/[0.06]" />
+      <div className="px-2 pt-3 pb-2 space-y-2">
+        <div className="h-3.5 w-3/4 rounded bg-white/[0.06]" />
+        <div className="h-3 w-1/2 rounded bg-white/[0.04]" />
+      </div>
+    </div>
+  );
+}
 
 export default function TeachersPage() {
-  const [teachers, setTeachers] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const { t } = useTranslation();
+  const [teachers, setTeachers] = useState<TeacherSummary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState("");
+  const { t, locale } = useTranslation();
 
   useEffect(() => {
-    // Fetch users with role "teacher"
-    return watchTeachers(db, (teacherList) => {
-      setTeachers(teacherList.filter((t) => isListedTeacher(t.uid)));
-      setLoading(false);
-    });
+    let cancelled = false;
+    getTeacherDirectory(db)
+      .then((list) => !cancelled && setTeachers(list))
+      .catch((e) => {
+        console.error("Teachers:", e);
+        if (!cancelled) {
+          setFailed(true);
+          setTeachers([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  const shown = useMemo(() => (teachers ?? []).filter((x) => matchesTeacher(x, query)), [teachers, query]);
+
   return (
-    <main className="min-h-screen bg-transparent pt-32 pb-24">
+    <main className="min-h-screen bg-transparent pt-28 md:pt-32 pb-24">
       <Navbar />
-      
-      {/* Clean Header */}
-      <section className="px-6 mb-16">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 border-b border-white/10 pb-8">
+
+      {/* Header */}
+      <section className="px-5 md:px-6 mb-8 md:mb-10">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-end md:justify-between gap-5">
           <div>
-            <h1 className="text-3xl md:text-5xl font-black font-outfit uppercase tracking-wider text-white">
-              {t("teachers.title") || "Teachers"}
-            </h1>
+            <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">{t("teachers.title")}</h1>
+            <p className="mt-1.5 text-sm text-white/45">
+              {teachers ? countText(t, "teachers.count", teachers.length, locale) : "…"}
+            </p>
           </div>
-          
-          <div className="relative w-full md:w-80 shrink-0">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-            <input 
-              type="text"
-              placeholder={t("teachers.search_placeholder") || "Search..."}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder-white/40 outline-none focus:border-[#E8C468]/50 focus:bg-white/10 transition-all"
+          <label className="relative block w-full md:w-80">
+            <span className="sr-only">{t("teachers.search_placeholder")}</span>
+            <Search className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("teachers.search_placeholder")}
+              className="w-full rounded-full border border-white/10 bg-white/[0.04] py-3 ps-11 pe-11 text-sm text-white placeholder-white/35 outline-none transition-all focus:border-primary/50 focus:bg-white/[0.07] [&::-webkit-search-cancel-button]:hidden"
             />
-          </div>
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label={t("teachers.clear_search")}
+                className="absolute end-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </label>
         </div>
       </section>
 
-      {/* Teachers Grid */}
-      <section className="px-6">
-        <div className="max-w-7xl mx-auto">
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-40 gap-6">
-              <div className="relative">
-                <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
-                <Loader2 className="w-12 h-12 text-primary animate-spin relative" />
-              </div>
-              <p className="text-sm font-black uppercase tracking-[0.3em] text-white/20 animate-pulse">
-                {t("teachers.syncing")}
-              </p>
+      {/* Teachers */}
+      <section className="px-5 md:px-6">
+        <div className="max-w-6xl mx-auto">
+          {teachers === null ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
+              {[0, 1, 2, 3].map((i) => <CardSkeleton key={i} />)}
             </div>
-          ) : teachers.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-              {teachers.filter(teacher => {
-                const term = searchQuery.toLowerCase();
-                const name = (teacher.fullName || teacher.name || "").toLowerCase();
-                return name.includes(term);
-              }).map((teacher, index) => (
+          ) : shown.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
+              {shown.map((teacher, index) => (
                 <motion.div
                   key={teacher.uid}
-                  initial={{ opacity: 0, y: 30 }}
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: index * 0.1, ease: [0.23, 1, 0.32, 1] }}
+                  transition={{ duration: 0.5, delay: Math.min(index, 6) * 0.07, ease: [0.23, 1, 0.32, 1] }}
                 >
                   <TeacherCard teacher={teacher} />
                 </motion.div>
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-40 text-center space-y-8">
-              <div className="w-32 h-32 bg-white/5 rounded-[2.5rem] flex items-center justify-center border border-white/10 group hover:border-primary/30 transition-all duration-700">
-                <Users className="w-12 h-12 text-white/10 group-hover:text-primary/40 transition-all" />
+            <div className="flex flex-col items-center justify-center py-24 text-center gap-5">
+              <div className="w-20 h-20 rounded-3xl bg-white/[0.04] border border-white/10 flex items-center justify-center">
+                <Users className="w-8 h-8 text-white/25" />
               </div>
-              <div className="space-y-3">
-                <h3 className="text-2xl font-black font-outfit uppercase tracking-tight text-white/40 italic">
-                  {t("teachers.no_results")}
-                </h3>
-              </div>
+              <p className="text-white/50">
+                {query && !failed ? t("teachers.no_match").replace("{q}", query.trim()) : t("teachers.no_results")}
+              </p>
+              {query && (
+                <button onClick={() => setQuery("")} className="text-sm font-bold text-primary hover:underline">
+                  {t("teachers.clear_search")}
+                </button>
+              )}
             </div>
           )}
         </div>
       </section>
-
-      {/* Footer Space */}
-      <div className="h-40" />
     </main>
   );
 }

@@ -1,7 +1,7 @@
-import { collection, doc, getDoc, getDocs, limit, onSnapshot, query, where, type Firestore } from "firebase/firestore";
-import { getTeacherCourses } from "@/features/courses/data/courses";
-import { teacherStudentCount } from "@/features/courses/domain/coursePolicy";
+import { collection, doc, getDoc, getDocs, onSnapshot, query, where, type Firestore } from "firebase/firestore";
+import { getCatalog } from "@/features/courses/data/courses";
 import { isListedTeacher } from "../domain/listedTeachers";
+import { directoryOrder, summarizeTeacher, type TeacherSummary } from "../domain/teacherSummary";
 
 /** A teacher's public profile with its uid. */
 export type TeacherDoc = { uid: string; [field: string]: any };
@@ -20,19 +20,19 @@ export function watchTeachers(db: Firestore, onChange: (teachers: TeacherDoc[]) 
   );
 }
 
-/** A few teachers for the home page (not test accounts), most students first, each with that count. */
-export async function getFeaturedTeachers(db: Firestore, count = 3): Promise<Array<{ id: string; studentsCount: number; [field: string]: any }>> {
-  const snap = await getDocs(query(collection(db, "users"), where("role", "==", "teacher")));
-  const all = await Promise.all(
-    snap.docs.filter((d) => isListedTeacher(d.id)).map(async (d) => {
-      let studentsCount = 0;
-      try {
-        studentsCount = teacherStudentCount(await getTeacherCourses(db, d.id));
-      } catch (e) {
-        console.error("Error fetching courses for teacher:", e);
-      }
-      return { id: d.id, ...d.data(), studentsCount };
-    }),
-  );
-  return all.sort((a, b) => b.studentsCount - a.studentsCount).slice(0, count);
+/** Every listed teacher with real numbers (rating, students, open courses), directory order. */
+export async function getTeacherDirectory(db: Firestore, now: Date = new Date()): Promise<TeacherSummary[]> {
+  const [teachers, courses] = await Promise.all([
+    getDocs(query(collection(db, "users"), where("role", "==", "teacher"))),
+    getCatalog(db),
+  ]);
+  return teachers.docs
+    .filter((d) => isListedTeacher(d.id))
+    .map((d) => summarizeTeacher({ uid: d.id, ...d.data() }, courses, now))
+    .sort(directoryOrder);
+}
+
+/** A few teachers for the home page: the most students first. */
+export async function getFeaturedTeachers(db: Firestore, count = 3): Promise<TeacherSummary[]> {
+  return (await getTeacherDirectory(db)).sort((a, b) => b.students - a.students).slice(0, count);
 }

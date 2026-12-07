@@ -5,7 +5,6 @@ import {
   matchesSearch,
   matchesCategory,
   newestFirst,
-  teacherStudentCount,
 } from "../../../src/features/courses/domain/coursePolicy";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
@@ -45,12 +44,9 @@ describe("search and category (the catalog)", () => {
   });
 });
 
-describe("newestFirst and teacherStudentCount", () => {
+describe("newestFirst", () => {
   it("newest created first; missing dates last", () => {
     const list = [{ id: "a", createdAt: ts("2026-01-01T00:00:00Z") }, { id: "b" }, { id: "c", createdAt: ts("2026-06-01T00:00:00Z") }];
     expect(newestFirst(list).map((x) => x.id)).toEqual(["c", "a", "b"]);
-  });
-  it("students of a teacher: everyone enrolled in their courses (+ the old studentsEnrolled number), as the home page counted", () => {
-    expect(teacherStudentCount([{ enrolledStudents: ["a", "b"] }, { enrolledStudents: ["c"], studentsEnrolled: 2 }, {}])).toBe(5);
   });
 });

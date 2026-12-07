@@ -8,9 +8,14 @@ import { isVisibleInCatalog } from "@/features/courses/domain/coursePolicy";
 import { onAuthStateChanged, User } from "firebase/auth";
 import Navbar from "@/shared/ui/Navbar";
 import CourseCard from "@/features/courses/ui/CourseCard";
-import { Loader2, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Loader2, ArrowLeft, BadgeCheck, BookOpen, Languages, Users } from "lucide-react";
+import Link from "next/link";
+import { summarizeTeacher } from "@/features/teachers/domain/teacherSummary";
+import TeacherAvatar from "@/features/teachers/ui/TeacherAvatar";
+import StarRating from "@/features/teachers/ui/StarRating";
+import { languageNames } from "@/shared/i18n/plural";
+import AutoTranslatedText from "@/shared/i18n/AutoTranslatedText";
 import { useTranslation } from "@/shared/i18n/useTranslation";
-import Image from "next/image";
 
 export default function TeacherProfilePage() {
   const params = useParams();
@@ -72,11 +77,8 @@ export default function TeacherProfilePage() {
   // Started courses are hidden unless you are in them (the shared course rule).
   const filteredCourses = courses.filter((c) => isVisibleInCatalog(c, currentUser?.uid));
 
-  const formatImageUrl = (url?: string) => {
-    if (!url) return "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop";
-    if (url.startsWith('http')) return url;
-    return `https://firebasestorage.googleapis.com/v0/b/calligro-app.appspot.com/o/${encodeURIComponent(url)}?alt=media`;
-  };
+  const summary = teacher ? summarizeTeacher({ ...teacher, uid: teacherId }, courses) : null;
+  const loc = locale === "ar" ? "ar-EG" : locale === "tr" ? "tr-TR" : "en-US";
 
   if (loading) {
     return (
@@ -92,82 +94,89 @@ export default function TeacherProfilePage() {
     );
   }
 
-  if (!teacher) return null;
+  if (!teacher || !summary) return null;
+
+  const stats = [
+    { icon: Users, label: t("teachers.stat.students"), value: String(summary.students) },
+    { icon: BookOpen, label: t("teachers.stat.courses"), value: String(summary.courseCount) },
+    { icon: Languages, label: t("teachers.stat.languages"), value: summary.languages.length ? languageNames(summary.languages, loc) : "—" },
+  ];
 
   return (
-    <main className="min-h-screen bg-transparent pt-32 pb-24 text-[#FDFBF7]">
+    <main className="min-h-screen bg-transparent pt-28 md:pt-36 pb-24 text-[#FDFBF7]">
       <Navbar />
 
-      <div className="max-w-7xl mx-auto px-6">
-        
-        {/* Back Button */}
-        <button 
-          onClick={() => router.push("/teachers")}
-          className="flex items-center gap-2 text-white/50 hover:text-white transition-colors mb-12"
-        >
-          <ArrowLeft className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
-          <span className="text-sm font-bold uppercase tracking-widest">
-            {t("course.back") || "Back"}
-          </span>
-        </button>
+      <div className="max-w-6xl mx-auto px-5 md:px-6">
+        <Link href="/teachers" className="inline-flex items-center gap-2 text-sm font-bold text-white/50 hover:text-white transition-colors mb-6 md:mb-8">
+          <ArrowLeft className={`w-4 h-4 ${isRTL ? "rotate-180" : ""}`} />
+          {t("teachers.back")}
+        </Link>
 
-        {/* Teacher Profile Header */}
-        <div className="bg-[#181818] border border-white/5 rounded-[2rem] p-8 md:p-12 mb-16 flex flex-col md:flex-row items-center md:items-start gap-8 md:gap-12">
-          
-          <div className="relative shrink-0">
-            <div className="w-40 h-40 md:w-48 md:h-48 rounded-full overflow-hidden border-4 border-white/5">
-              <Image 
-                src={formatImageUrl(teacher.photoUrl) || "/images/placeholder.png"} 
-                alt={teacher.fullName || teacher.name}
-                width={192}
-                height={192}
-                className="w-full h-full object-cover grayscale-[20%]"
-              />
+        {/* Who */}
+        <section className="relative overflow-hidden rounded-[32px] border border-white/[0.07] bg-gradient-to-br from-[#1d1d1d] via-[#171717] to-[#121212] p-6 md:p-10 mb-10 md:mb-14">
+          <div className="pointer-events-none absolute -top-24 -end-24 h-72 w-72 rounded-full bg-primary/10 blur-[100px]" />
+          <div className="relative flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-10">
+            <div className="relative shrink-0">
+              <TeacherAvatar name={summary.name} photoUrl={summary.photoUrl} className="w-32 h-32 md:w-44 md:h-44 rounded-[28px] ring-1 ring-white/10" />
+              <span title={t("teachers.approved")} className="absolute -bottom-2 -end-2 rounded-full bg-[#171717] p-1">
+                <BadgeCheck className="w-7 h-7 text-primary fill-primary/15" />
+              </span>
             </div>
-            <div className="absolute bottom-2 right-2 bg-[#E8C468] text-black p-2 rounded-full shadow-lg border-[4px] border-[#181818]">
-              <CheckCircle2 className="w-6 h-6" />
+
+            <div className="flex-1 w-full text-center md:text-start">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary mb-3">
+                <BadgeCheck className="w-3.5 h-3.5" />
+                {t("teachers.approved")}
+              </span>
+              <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight">{summary.name}</h1>
+              <div className="mt-3 flex justify-center md:justify-start">
+                <StarRating rating={summary.rating} size="lg" />
+              </div>
+
+              <dl className="mt-6 grid grid-cols-3 gap-2 md:gap-3 max-w-xl mx-auto md:mx-0">
+                {stats.map(({ icon: Icon, label, value }) => (
+                  <div key={label} className="rounded-2xl bg-white/[0.03] border border-white/[0.06] px-2 py-3 md:py-4 text-center">
+                    <Icon className="w-4 h-4 mx-auto text-primary/70 mb-1.5" />
+                    <dd className="text-base md:text-lg font-black text-white truncate" title={value}>{value}</dd>
+                    <dt className="text-[10px] md:text-[11px] text-white/40 mt-0.5">{label}</dt>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
 
-          <div className="flex-1 text-center md:text-start space-y-4">
-            <h1 className="text-4xl md:text-5xl font-black font-outfit uppercase tracking-wider text-white">
-              {teacher.fullName || teacher.name}
-            </h1>
-            
-            {teacher.bio && (
-              <p className="text-white/60 text-lg leading-relaxed max-w-3xl pt-4 border-t border-white/5 mt-6">
-                {teacher.bio}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Available Courses */}
-        <div>
-          <div className="flex items-center justify-between mb-10 border-b border-white/10 pb-6">
-            <h2 className="text-2xl md:text-3xl font-black font-outfit uppercase tracking-wider text-white">
-              {t("teachers.available_courses") || "Available Courses"}
-            </h2>
-            <div className="text-sm font-bold text-white/40 uppercase tracking-widest bg-white/5 px-4 py-2 rounded-xl">
-              {filteredCourses.length} {t("course.lessons") || "Courses"}
+          {summary.bio && (
+            <div className="relative mt-8 pt-8 border-t border-white/[0.06]">
+              <h2 className="text-xs font-bold text-white/40 mb-3">{t("teachers.about")}</h2>
+              <div className="text-[15px] md:text-base leading-8 text-white/70 whitespace-pre-line">
+                {locale === "ar" ? summary.bio : <AutoTranslatedText text={summary.bio} />}
+              </div>
             </div>
+          )}
+        </section>
+
+        {/* Courses open for sign-up (and the visitor's own, if they are in one that started) */}
+        <section>
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <h2 className="text-xl md:text-3xl font-black text-white">{t("teachers.available_courses")}</h2>
+            <span className="shrink-0 rounded-full bg-white/[0.05] border border-white/10 px-3 py-1 text-sm font-bold text-white/60">
+              {filteredCourses.length}
+            </span>
           </div>
 
           {filteredCourses.length > 0 ? (
-            <div className="flex flex-col gap-4 max-w-4xl">
+            <div className="flex flex-col gap-4">
               {filteredCourses.map((course) => (
                 <CourseCard key={course.id} course={course} />
               ))}
             </div>
           ) : (
-            <div className="bg-[#181818] border border-white/5 rounded-3xl p-16 text-center">
-              <p className="text-white/40 text-lg font-medium">
-                {t("course.no_courses") || "No available courses at the moment."}
-              </p>
+            <div className="rounded-3xl border border-dashed border-white/10 p-10 md:p-14 text-center space-y-4">
+              <p className="text-white/50">{t("teachers.no_open")}</p>
+              <Link href="/courses" className="inline-block text-sm font-bold text-primary hover:underline">{t("home.courses.view_all")}</Link>
             </div>
           )}
-        </div>
-
+        </section>
       </div>
     </main>
   );

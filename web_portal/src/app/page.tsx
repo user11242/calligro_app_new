@@ -9,6 +9,9 @@ import { getCatalog } from "@/features/courses/data/courses";
 import { homeCourses } from "@/features/courses/domain/coursePolicy";
 import { isListedTeacher } from "@/features/teachers/domain/listedTeachers";
 import { getFeaturedTeachers } from "@/features/teachers/data/teachers";
+import type { TeacherSummary } from "@/features/teachers/domain/teacherSummary";
+import TeacherAvatar from "@/features/teachers/ui/TeacherAvatar";
+import { countText } from "@/shared/i18n/plural";
 import Image from "next/image";
 import { Star, ArrowRight, Play, Layout, Users, Sparkles, Search, BookOpen, Clock, ChevronRight, ChevronLeft, CheckCircle, TrendingUp, Quote, Trophy, Medal, Map, Award } from "lucide-react";
 import { formatImageUrl } from "@/shared/utils/utils";
@@ -72,7 +75,7 @@ const GlowCard = ({ children, className = "" }: { children: React.ReactNode, cla
 };
 
 export default function Home() {
-  const [teachers, setTeachers] = useState<any[]>([]);
+  const [teachers, setTeachers] = useState<TeacherSummary[]>([]);
   const [featuredCourses, setFeaturedCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -858,7 +861,7 @@ export default function Home() {
           <div className="flex items-center justify-center gap-6 min-w-full w-max py-10" dir="ltr"> {/* ltr ensures smooth carousel behavior universally */}
             {teachers.map((teacher, i) => (
               <motion.div 
-                key={teacher.id}
+                key={teacher.uid}
                 initial={{ opacity: 0, scale: 0.95 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
@@ -866,14 +869,13 @@ export default function Home() {
                 className="w-[280px] md:w-[320px] snap-center shrink-0 bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 flex flex-col items-center text-center relative group hover:bg-white/10 transition-colors duration-500 shadow-2xl"
               >
                 {/* Elegant Circular Avatar */}
-                <div className="w-32 h-32 rounded-full overflow-hidden mb-6 relative border border-white/20 group-hover:border-[#E8C468]/50 transition-colors duration-500 shadow-[0_0_30px_rgba(0,0,0,0.5)] group-hover:shadow-[0_0_40px_rgba(232,196,104,0.15)]">
-                  <Image 
-                    src={formatImageUrl(teacher.photoUrl || teacher.profileImage) || "/assets/images/Logo.png"}
-                    alt={teacher.name || "Teacher"}
-                    fill 
-                    className="object-cover" 
+                <Link href={`/teachers/${teacher.uid}`} className="mb-6 block">
+                  <TeacherAvatar
+                    name={teacher.name}
+                    photoUrl={teacher.photoUrl}
+                    className="w-32 h-32 rounded-full border border-white/20 group-hover:border-[#E8C468]/50 transition-colors duration-500 shadow-[0_0_30px_rgba(0,0,0,0.5)] group-hover:shadow-[0_0_40px_rgba(232,196,104,0.15)]"
                   />
-                </div>
+                </Link>
                 
                 {/* Badge */}
                 <span className="bg-[#E8C468]/10 text-[#E8C468] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-4">
@@ -882,20 +884,25 @@ export default function Home() {
                 
                 {/* Name */}
                 <h3 className="text-2xl font-black font-outfit text-white mb-6 leading-tight">
-                  {teacher.fullName || teacher.name || t("home.teachers.title")}
+                  <Link href={`/teachers/${teacher.uid}`} className="hover:text-primary transition-colors">{teacher.name}</Link>
                 </h3>
                 
                 {/* Stats */}
                 <div className="flex items-center justify-center gap-4 w-full pt-5 border-t border-white/10">
-                  <div className="flex items-center gap-1.5">
-                    <Star className="w-4 h-4 fill-[#E8C468] text-[#E8C468]" />
-                    <span className="text-white font-bold">{Number(teacher.rating || 5.0).toFixed(1)}</span>
-                  </div>
+                  {teacher.rating ? (
+                    <div className="flex items-center gap-1.5" title={countText(t, "teachers.reviews", teacher.rating.count, locale)}>
+                      <Star className="w-4 h-4 fill-[#E8C468] text-[#E8C468]" />
+                      <span className="text-white font-bold">{teacher.rating.average.toFixed(1)}</span>
+                      <span className="text-white/40 text-xs">({teacher.rating.count})</span>
+                    </div>
+                  ) : (
+                    <span className="text-white/50 text-sm font-medium">{t("teachers.new_teacher")}</span>
+                  )}
                   <div className="w-1 h-1 rounded-full bg-white/20" />
                   <div className="flex items-center gap-1.5">
                     <Users className="w-4 h-4 text-white/40" />
                     <span className="text-white/50 text-sm font-medium">
-                      {teacher.studentsCount || 0} {t("home.teachers.students").toLowerCase()}
+                      {teacher.students} {t("home.teachers.students")}
                     </span>
                   </div>
                 </div>

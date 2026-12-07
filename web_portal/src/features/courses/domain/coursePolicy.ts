@@ -60,10 +60,3 @@ export function newestFirst<T extends Course>(courses: T[]): T[] {
   return [...courses].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 }
 
-/** Students of a teacher, as the home page counts them: enrolled lists + the old studentsEnrolled number. */
-export function teacherStudentCount(courses: Course[]): number {
-  return courses.reduce(
-    (n, c) => n + (Array.isArray(c.enrolledStudents) ? c.enrolledStudents.length : 0) + (c.studentsEnrolled ? Number(c.studentsEnrolled) : 0),
-    0,
-  );
-}

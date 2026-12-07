@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { db, auth } from "@/shared/firebase/client";
-import { getCourse, watchTeacherCourseCount } from "@/features/courses/data/courses";
+import { getCourse, watchTeacherCourses } from "@/features/courses/data/courses";
+import { teacherRating, uniqueStudents } from "@/features/teachers/domain/teacherSummary";
 import { getTeacher } from "@/features/teachers/data/teachers";
 import { isEnrolled as isEnrolledIn } from "@/features/payments/domain/enrolment";
 import { useParams, useRouter } from "next/navigation";
@@ -99,7 +100,7 @@ export default function CourseDetailsPage() {
   const { id } = useParams();
   const [course, setCourse] = useState<any>(null);
   const [teacher, setTeacher] = useState<any>(null);
-  const [teacherCourseCount, setTeacherCourseCount] = useState(0);
+  const [teacherCourses, setTeacherCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +153,7 @@ export default function CourseDetailsPage() {
           if (data.teacherId) {
             const teacherData = await getTeacher(db, data.teacherId);
             if (teacherData && !cancelled) setTeacher(teacherData);
-            if (!cancelled) stopCount = watchTeacherCourseCount(db, data.teacherId, setTeacherCourseCount);
+            if (!cancelled) stopCount = watchTeacherCourses(db, data.teacherId, setTeacherCourses);
           }
         }
       } catch (err) {
@@ -228,7 +229,9 @@ export default function CourseDetailsPage() {
 
   const lessons = course.curriculumSteps || course.lessons || course.sections || [];
   const tools = course.requiredTools || [];
-  const avgRating = teacher ? (teacher.totalStars / (teacher.reviewCount || 1)).toFixed(1) : "0.0";
+  // The teacher's real numbers (features/teachers/domain/teacherSummary): students, not followers; no reviews, no rating.
+  const rating = teacherRating(teacher);
+  const teacherStudents = uniqueStudents(teacherCourses);
 
   let isEnded = false;
   if (course.endDate) {
@@ -407,18 +410,18 @@ export default function CourseDetailsPage() {
             className="grid grid-cols-3 py-10 border-y border-white/10 bg-gradient-to-r from-transparent via-white/[0.02] to-transparent rounded-[32px]"
           >
             <div className="flex flex-col items-center justify-center text-center">
-              <span className="text-4xl md:text-5xl font-black font-outfit text-white ">{teacher?.followerCount || 0}</span>
+              <span className="text-4xl md:text-5xl font-black font-outfit text-white ">{teacherStudents}</span>
               <span className="text-[10px] text-primary/60 font-black uppercase tracking-[0.3em] mt-3">{t("course.students")}</span>
             </div>
             <div className="flex flex-col items-center justify-center text-center border-x border-white/10">
               <div className="flex items-center gap-2">
-                <Star className="w-8 h-8 text-primary fill-primary -[0_0_15px_rgba(238,229,147,0.4)]" />
-                <span className="text-4xl md:text-5xl font-black font-outfit text-white ">{avgRating}</span>
+                <Star className="w-8 h-8 text-primary fill-primary" />
+                <span className="text-4xl md:text-5xl font-black font-outfit text-white ">{rating ? rating.average.toFixed(1) : "—"}</span>
               </div>
-              <span className="text-[10px] text-primary/60 font-black uppercase tracking-[0.3em] mt-3">{t("course.rating")}</span>
+              <span className="text-[10px] text-primary/60 font-black uppercase tracking-[0.3em] mt-3">{rating ? `${t("course.rating")} (${rating.count})` : t("teachers.no_reviews")}</span>
             </div>
             <div className="flex flex-col items-center justify-center text-center">
-              <span className="text-4xl md:text-5xl font-black font-outfit text-white ">{teacherCourseCount}</span>
+              <span className="text-4xl md:text-5xl font-black font-outfit text-white ">{teacherCourses.length}</span>
               <span className="text-[10px] text-primary/60 font-black uppercase tracking-[0.3em] mt-3">{t("course.courses")}</span>
             </div>
           </motion.div>

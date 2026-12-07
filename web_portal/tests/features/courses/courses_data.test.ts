@@ -108,7 +108,8 @@ describe("teachers data (public reads)", () => {
 
   it("getFeaturedTeachers: at most N, each with their student count", async () => {
     const list = await getFeaturedTeachers(db, 10);
-    expect(list.find((t) => t.id === "ct1")?.studentsCount).toBe(3);
-    expect(list.find((t) => t.id === "ct2")?.studentsCount).toBe(1); // "z" joined cd3 in the watchCourse test above
+    expect(list.find((t) => t.uid === "ct1")?.students).toBe(3);
+    expect(list.find((t) => t.uid === "ct2")?.students).toBe(1); // "z" joined cd3 in the watchCourse test above
+    expect((await getFeaturedTeachers(db, 1)).length).toBe(1);
   });
 });
