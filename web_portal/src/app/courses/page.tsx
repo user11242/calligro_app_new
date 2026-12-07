@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
+import { isListedTeacher } from "@/features/teachers/domain/listedTeachers";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { db, auth } from "@/shared/firebase/client";
@@ -56,6 +57,7 @@ function CoursesPageContent() {
   const filteredCourses = courses.filter(
     (c) =>
       isVisibleInCatalog(c, currentUser?.uid) &&
+      (isListedTeacher(c.teacherId) || c.enrolledStudents?.includes(currentUser?.uid)) &&
       matchesSearch(c, search) &&
       matchesCategory(c, selectedCategory, currentUser?.uid),
   );

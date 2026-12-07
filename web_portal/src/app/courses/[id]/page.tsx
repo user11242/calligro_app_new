@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { db, auth } from "@/shared/firebase/client";
 import { getCourse, watchTeacherCourseCount } from "@/features/courses/data/courses";
 import { getTeacher } from "@/features/teachers/data/teachers";
@@ -21,6 +21,8 @@ import { requestWhopCheckout } from "@/features/payments/application/whopCheckou
 import { translateText } from "@/shared/i18n/translateText";
 import AutoTranslatedText from "@/shared/i18n/AutoTranslatedText";
 import { FEE_MULTIPLIER, calculateWebPrice, formatPrice } from "@/features/payments/domain/pricing";
+import MobileBuyBar from "@/features/courses/ui/MobileBuyBar";
+import { classStarts } from "@/features/courses/domain/courseSchedule";
 
 // --- ICON REGISTRY MATCHING APP ---
 const ICON_REGISTRY: Record<string, any> = {
@@ -107,6 +109,17 @@ export default function CourseDetailsPage() {
   const router = useRouter();
   const { t, locale } = useTranslation();
 
+  // Phones: the floating Buy bar hides while the full price card is on screen.
+  const payCardRef = useRef<HTMLDivElement>(null);
+  const [payCardOnScreen, setPayCardOnScreen] = useState(false);
+  useEffect(() => {
+    const el = payCardRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setPayCardOnScreen(entry.isIntersecting), { threshold: 0.15 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loading, course]);
+
   // Handle Translations explicitly like CourseCard
   useEffect(() => {
     if (!course) return;
@@ -172,7 +185,8 @@ export default function CourseDetailsPage() {
   const handleBuyNow = async () => {
     const user = auth.currentUser;
     if (!user) {
-      router.push(`/login?redirect=/courses/${id}`);
+      // New visitors sign up first and land straight on the payment.
+      router.push(`/register?redirect=${encodeURIComponent(`/courses/${id}/checkout`)}`);
       return;
     }
 
@@ -345,6 +359,46 @@ export default function CourseDetailsPage() {
         {/* Left Content */}
         <div className="flex-grow w-full max-w-4xl space-y-16">
 
+          {/* Key facts */}
+          {(() => {
+            const starts = classStarts(course);
+            if (starts.length === 0) return null;
+            const loc = locale === "ar" ? "ar-EG" : locale === "tr" ? "tr-TR" : "en-US";
+            const first = new Date(starts[0]);
+            // Weekdays as the visitor's own calendar shows them (time zones can move a class to the next day).
+            const days = Array.from(new Set(starts.slice(0, 14).map((t) => new Date(t).getDay())))
+              .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+              .map((d) => new Date(2024, 0, 7 + d).toLocaleDateString(loc, { weekday: "long" }))
+              .join(locale === "ar" ? " و" : ", ");
+            const time = (v: any) => {
+              const d = v?.toDate ? v.toDate() : v ? new Date(v) : null;
+              return d && !isNaN(d.getTime()) ? d.toLocaleTimeString(loc, { hour: "numeric", minute: "2-digit" }) : "";
+            };
+            const from = time(course.startTime ?? course.selectedTime);
+            const to = time(course.endTime);
+            const facts = [
+              { icon: Calendar, label: t("course.facts.starts"), value: first.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) },
+              { icon: Clock, label: t("course.facts.time"), value: to ? `${from} – ${to}` : from },
+              { icon: Layout, label: t("course.facts.days"), value: days },
+              { icon: BookOpen, label: t("course.facts.classes"), value: (locale === "ar" && starts.length >= 3 && starts.length <= 10 ? `${starts.length} حصص` : t("course.facts.classes_value").replace("{n}", String(starts.length))) },
+            ];
+            return (
+              <div className="grid grid-cols-2 gap-3 md:gap-4">
+                {facts.map(({ icon: Icon, label, value }) => (
+                  <div key={label} className="flex items-start gap-3 p-4 md:p-5 rounded-2xl bg-white/[0.03] border border-white/10">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-white/45 mb-1">{label}</p>
+                      <p className="text-sm md:text-base font-bold text-white leading-snug">{value}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+
           {/* Unified Stats Row */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -377,7 +431,7 @@ export default function CourseDetailsPage() {
           </CollapsibleSection>
 
           {/* Schedule Section */}
-          <CollapsibleSection title={t("course.schedule")} icon={Calendar} defaultExpanded={false}>
+          <CollapsibleSection title={t("course.schedule")} icon={Calendar} defaultExpanded={true}>
 
             <div className="glass-premium rounded-[3.5rem] p-10 md:p-14 border border-white/10 shadow-2xl bg-black/40 backdrop-blur-3xl overflow-hidden group/schedule relative">
               {/* Artistic Background Accent */}
@@ -446,7 +500,7 @@ export default function CourseDetailsPage() {
           </CollapsibleSection>
 
           {/* Curriculum */}
-          <CollapsibleSection title={t("course.curriculum")} icon={BookOpen} defaultExpanded={false}>
+          <CollapsibleSection title={t("course.curriculum")} icon={BookOpen} defaultExpanded={true}>
 
             <div className="space-y-6">
               {lessons.length > 0 ? lessons.map((lesson: any, i: number) => {
@@ -479,7 +533,7 @@ export default function CourseDetailsPage() {
           </CollapsibleSection>
 
           {/* Tools Needed */}
-          <CollapsibleSection title={t("course.tools")} icon={PenTool} defaultExpanded={false}>
+          <CollapsibleSection title={t("course.tools")} icon={PenTool} defaultExpanded={true}>
             
             <div className="flex flex-wrap gap-6">
               {tools.length > 0 ? tools.map((tool: any, i: number) => {
@@ -508,7 +562,7 @@ export default function CourseDetailsPage() {
         </div>
 
         {/* Right Sticky Checkout Card */}
-        <div className="w-full xl:w-[400px] shrink-0 mb-20 xl:mb-0">
+        <div ref={payCardRef} className="w-full xl:w-[400px] shrink-0 mb-20 xl:mb-0">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -688,6 +742,20 @@ export default function CourseDetailsPage() {
           </motion.div>
         </div>
       </div>
+      <MobileBuyBar
+        visible={!isEnrolled && !isFull && !payCardOnScreen}
+        price={`$${formatPrice(calculateWebPrice(Number(course.price || 0)))}`}
+        oldPrice={`$${formatPrice(Number(course.price || 0) * FEE_MULTIPLIER)}`}
+        grantLabel={t("checkout.grant")}
+        buyLabel={t("course.enroll")}
+        seatsLeftLabel={
+          course.maxStudents > 0 && course.maxStudents - enrolledCount <= 4
+            ? t("course.seats_left").replace("{n}", String(course.maxStudents - enrolledCount))
+            : undefined
+        }
+        busy={joining}
+        onBuy={handleBuyNow}
+      />
     </main>
   );
 }

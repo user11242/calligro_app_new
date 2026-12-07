@@ -38,6 +38,23 @@ export function matchesCategory(course: Course, category: string, uid: string | 
   return course.selectedCategory === category;
 }
 
+/**
+ * The home page's courses: ones still open to join (not started yet), from listed teachers,
+ * starting soonest first. Ended courses and test accounts' courses were shown before.
+ */
+export function homeCourses<T extends Course>(
+  courses: T[],
+  isListedTeacher: (uid: string | null | undefined) => boolean,
+  count: number,
+  now: Date = new Date(),
+): T[] {
+  const startOf = (c: Course) => toDate(c.startDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+  return courses
+    .filter((c) => isVisibleInCatalog(c, null, now) && isListedTeacher(c.teacherId))
+    .sort((a, b) => startOf(a) - startOf(b))
+    .slice(0, count);
+}
+
 /** Newest created first (missing dates last). */
 export function newestFirst<T extends Course>(courses: T[]): T[] {
   return [...courses].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));

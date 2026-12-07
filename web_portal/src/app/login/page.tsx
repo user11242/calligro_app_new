@@ -1,14 +1,25 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { auth, db } from "@/shared/firebase/client";
 import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertCircle, Loader2, Check, Smartphone } from "lucide-react";
+import { AlertCircle, Loader2, Check, UserPlus } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import Image from "next/image";
 import Navbar from "@/shared/ui/Navbar";
 import { useTranslation } from "@/shared/i18n/useTranslation";
+import Link from "next/link";
+import { safeRedirect } from "@/features/auth/domain/signupRules";
+
+/** ?redirect=… (e.g. the course being bought); only paths on this site. */
+const redirectParam = () =>
+  typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("redirect");
+
+const registerHref = () => {
+  const r = redirectParam();
+  return r ? `/register?redirect=${encodeURIComponent(safeRedirect(r))}` : "/register";
+};
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -17,6 +28,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { t } = useTranslation();
+  // Read after the page loads (the server has no address bar).
+  const [signupHref, setSignupHref] = useState("/register");
+  useEffect(() => setSignupHref(registerHref()), []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +49,7 @@ export default function LoginPage() {
       const role = userData?.role || "student";
       if (role === "teacher") { router.push("/teacher/dashboard"); }
       else if (role === "admin") { router.push("/admin/dashboard"); } 
-      else { router.push("/courses"); }
+      else { router.push(safeRedirect(redirectParam())); }
     } catch (err: any) {
       setError(err.message || t("login.error_invalid_credentials"));
       setLoading(false);
@@ -51,17 +65,16 @@ export default function LoginPage() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
       const userDoc = await getDoc(doc(db, "users", user.uid));
-      if (!userDoc.exists()) {
-        await auth.signOut();
-        setError(t("login.error_no_record"));
-        setLoading(false);
+      if (!userDoc.exists() || !userDoc.data()?.role) {
+        // New to Calligro: finish the Google sign-up (name + terms), like the app does.
+        router.push(registerHref());
         return;
       }
       const userData = userDoc.data();
       const role = userData?.role || "student";
       if (role === "teacher") { router.push("/teacher/dashboard"); }
       else if (role === "admin") { router.push("/admin/dashboard"); } 
-      else { router.push("/courses"); }
+      else { router.push(safeRedirect(redirectParam())); }
     } catch (err: any) {
       setError(err.message || t("login.error_google_failed"));
       setLoading(false);
@@ -83,6 +96,16 @@ export default function LoginPage() {
         >
           
           <div className="w-full max-w-md flex flex-col justify-center relative z-10">
+            {/* Same switch as the sign-up page */}
+            <div className="flex p-1 mb-10 rounded-full bg-white/[0.04] border border-white/10">
+              <Link href={signupHref} className="flex-1 h-11 rounded-full text-sm font-black flex items-center justify-center text-white/50 hover:text-white transition-all">
+                {t("register.tab_new")}
+              </Link>
+              <span className="flex-1 h-11 rounded-full text-sm font-black flex items-center justify-center bg-primary text-black">
+                {t("register.tab_login")}
+              </span>
+            </div>
+
             <h1 className="text-4xl lg:text-6xl font-black text-white mb-4 tracking-tighter leading-none">
               {t("login.welcome_title")}
             </h1>
@@ -182,11 +205,16 @@ export default function LoginPage() {
                className="mt-16 p-6 rounded-[24px] bg-white/[0.02] border border-white/5 flex items-center gap-4 group"
             >
                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:scale-110 transition-transform">
-                  <Smartphone className="w-6 h-6" />
+                  <UserPlus className="w-6 h-6" />
                </div>
-               <p className="text-[11px] font-bold text-white/30 leading-relaxed uppercase tracking-wider">
-                  {t("login.registration_note")}
-               </p>
+               <div className="flex-1">
+                  <p className="text-sm font-bold text-white/60 leading-relaxed">
+                     {t("login.registration_note")}
+                  </p>
+                  <Link href={signupHref} className="inline-block mt-2 text-sm font-black text-primary hover:underline">
+                     {t("login.create_account")}
+                  </Link>
+               </div>
             </motion.div>
           </div>
         </motion.div>

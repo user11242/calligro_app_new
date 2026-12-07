@@ -183,12 +183,18 @@ export default function Navbar() {
                 </button>
               </div>
             ) : (
-              <Link href="/login">
-                <button className={`px-6 py-2.5 rounded-full bg-primary text-black text-xs font-black uppercase tracking-widest flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(235,185,55,0.3)]`}>
+              <div className="flex items-center gap-2">
+                <Link href="/login" className="px-4 py-2.5 rounded-full text-xs font-bold text-white/80 hover:text-white transition-colors">
                   {t("nav.student_login")}
+                </Link>
+                <Link
+                  href="/register"
+                  className="px-6 py-2.5 rounded-full bg-primary text-black text-xs font-black flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(235,185,55,0.3)]"
+                >
+                  {t("login.create_account")}
                   <MoveRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-                </button>
-              </Link>
+                </Link>
+              </div>
             )}
           </div>
 
@@ -278,12 +284,23 @@ export default function Navbar() {
                   </button>
                 </div>
               ) : (
-                <Link href="/login" onClick={() => setIsOpen(false)} className="mt-4">
-                  <button className="bg-primary text-black w-full py-4 rounded-full font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 hover:bg-[#F4DE90] shadow-[0_0_20px_rgba(235,185,55,0.4)] transition-colors">
-                    {t("nav.student_login")}
+                <div className="mt-4 flex flex-col gap-3">
+                  <Link
+                    href="/register"
+                    onClick={() => setIsOpen(false)}
+                    className="bg-primary text-black w-full py-4 rounded-full font-black text-sm flex items-center justify-center gap-3 hover:bg-[#F4DE90] shadow-[0_0_20px_rgba(235,185,55,0.4)] transition-colors"
+                  >
+                    {t("login.create_account")}
                     <MoveRight className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
-                  </button>
-                </Link>
+                  </Link>
+                  <Link
+                    href="/login"
+                    onClick={() => setIsOpen(false)}
+                    className="w-full py-4 rounded-full font-bold text-sm text-white border border-white/20 flex items-center justify-center"
+                  >
+                    {t("nav.student_login")}
+                  </Link>
+                </div>
               )}
             </div>
           </motion.div>

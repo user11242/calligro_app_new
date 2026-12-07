@@ -10,6 +10,7 @@ import {
   CreditCard,
   Layout,
   LogIn,
+  UserPlus,
   AlertCircle,
   Info,
 } from "lucide-react";
@@ -19,7 +20,7 @@ import { requestWhopCheckout } from "@/features/payments/application/whopCheckou
 import { getCourse } from "@/features/courses/data/courses";
 import { isEnrolled as isEnrolledIn } from "@/features/payments/domain/enrolment";
 import { db as libDb, auth as libAuth } from "@/shared/firebase/client";
-import { ENABLE_8_PERCENT_FEE, FEE_RATE, calculateWebPrice } from "@/features/payments/domain/pricing";
+import { ENABLE_8_PERCENT_FEE, FEE_RATE, calculateWebPrice, formatPrice } from "@/features/payments/domain/pricing";
 
 function CheckoutContent() {
   const { id } = useParams();
@@ -73,7 +74,7 @@ function CheckoutContent() {
   const handleWhopCheckout = async () => {
     const user = currentUser || libAuth.currentUser;
     if (!user) {
-      router.push(`/login?redirect=/courses/${id}/checkout`);
+      router.push(`/register?redirect=${encodeURIComponent(`/courses/${id}/checkout`)}`);
       return;
     }
 
@@ -170,7 +171,8 @@ function CheckoutContent() {
                 <div className="flex justify-between items-center text-sm font-medium">
                   <span className="text-white/60">{t("course.tuition_fee") || "Tuition"}</span>
                   <span className="text-white/90 font-outfit rtl:font-sans">
-                    ${baseTuition.toFixed(2)}
+                    {/* Display only: the full price before the grant (Whop charges finalPrice, set on the server). */}
+                    ${formatPrice(Number(course?.price || 0))}
                   </span>
                 </div>
 
@@ -178,7 +180,7 @@ function CheckoutContent() {
                   <div className="flex justify-between items-center text-sm font-medium">
                     <span className="text-white/60">{t("checkout.service_fee")}</span>
                     <span className="text-white/90 font-outfit rtl:font-sans">
-                      ${serviceFee.toFixed(2)}
+                      ${formatPrice(serviceFee)}
                     </span>
                   </div>
                 )}
@@ -205,7 +207,7 @@ function CheckoutContent() {
                   </div>
                   <div className="text-right">
                     <span className="text-3xl md:text-4xl font-black font-outfit text-primary block">
-                      ${finalPrice.toFixed(2)}
+                      ${formatPrice(finalPrice)}
                     </span>
                   </div>
                 </div>
@@ -261,13 +263,22 @@ function CheckoutContent() {
                   )}
 
                   {!currentUser ? (
-                    <Link
-                      href={`/login?redirect=/courses/${id}/checkout`}
-                      className="btn-gold w-full py-5 text-sm flex items-center justify-center gap-3 font-black uppercase tracking-wider"
-                    >
-                      <LogIn className="w-5 h-5" />
-                      {t("checkout.login_error")}
-                    </Link>
+                    <div className="w-full space-y-3">
+                      <Link
+                        href={`/register?redirect=${encodeURIComponent(`/courses/${id}/checkout`)}`}
+                        className="btn-gold w-full py-5 text-sm flex items-center justify-center gap-3 font-black uppercase tracking-wider"
+                      >
+                        <UserPlus className="w-5 h-5" />
+                        {t("login.create_account")}
+                      </Link>
+                      <Link
+                        href={`/login?redirect=${encodeURIComponent(`/courses/${id}/checkout`)}`}
+                        className="w-full py-4 text-sm flex items-center justify-center gap-3 font-bold text-white/70 hover:text-primary rounded-2xl border border-white/10"
+                      >
+                        <LogIn className="w-4 h-4" />
+                        {t("register.tab_login")}
+                      </Link>
+                    </div>
                   ) : (
                     <div className="w-full space-y-4">
                       {/* Whop Checkout (Apple Pay, Google Pay & Cards) */}
@@ -289,24 +300,13 @@ function CheckoutContent() {
                   )}
                 </div>
 
-                {/* Card & Wallet Badges */}
-                <div className="mt-10 flex items-center gap-6 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all duration-500">
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Inc._logo.svg"
-                    alt="Visa"
-                    className="h-4"
-                  />
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg"
-                    alt="Mastercard"
-                    className="h-6"
-                  />
-                  <span className="text-[11px] font-black tracking-widest text-white/80 uppercase border border-white/20 px-2 py-0.5 rounded">
-                    Apple Pay
-                  </span>
-                  <span className="text-[11px] font-black tracking-widest text-white/80 uppercase border border-white/20 px-2 py-0.5 rounded">
-                    Google Pay
-                  </span>
+                {/* Card & wallet badges (plain text: the hot-linked logo images failed to load) */}
+                <div className="mt-10 flex flex-wrap items-center justify-center gap-2" dir="ltr">
+                  {["Visa", "Mastercard", "Apple Pay", "Google Pay"].map((name) => (
+                    <span key={name} className="text-[11px] font-bold text-white/60 border border-white/15 bg-white/[0.03] px-2.5 py-1 rounded-md">
+                      {name}
+                    </span>
+                  ))}
                 </div>
               </div>
             )}

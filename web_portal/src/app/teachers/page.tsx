@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { db } from "@/shared/firebase/client";
 import { watchTeachers } from "@/features/teachers/data/teachers";
+import { isListedTeacher } from "@/features/teachers/domain/listedTeachers";
 import Navbar from "@/shared/ui/Navbar";
 import TeacherCard from "@/features/teachers/ui/TeacherCard";
 import { Loader2, Users, Search } from "lucide-react";
@@ -17,7 +18,7 @@ export default function TeachersPage() {
   useEffect(() => {
     // Fetch users with role "teacher"
     return watchTeachers(db, (teacherList) => {
-      setTeachers(teacherList);
+      setTeachers(teacherList.filter((t) => isListedTeacher(t.uid)));
       setLoading(false);
     });
   }, []);

@@ -12,24 +12,25 @@ interface LocaleContextType {
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
+  // Arabic unless the visitor picked another language (kept in this browser).
+  const [locale, setLocaleState] = useState<Locale>("ar");
 
-  // Load saved language or default to browser language
   useEffect(() => {
-    const saved = localStorage.getItem("calligro_locale") as Locale;
-    if (saved && ["en", "ar", "tr"].includes(saved)) {
-      setLocaleState(saved);
-    } else {
-      const browserLang = navigator.language.split("-")[0];
-      if (["en", "ar", "tr"].includes(browserLang)) {
-        setLocaleState(browserLang as Locale);
-      }
+    try {
+      const saved = localStorage.getItem("calligro_locale") as Locale;
+      if (saved && ["en", "ar", "tr"].includes(saved)) setLocaleState(saved);
+    } catch {
+      // storage blocked: stay Arabic
     }
   }, []);
 
   const setLocale = (newLocale: Locale) => {
     setLocaleState(newLocale);
-    localStorage.setItem("calligro_locale", newLocale);
+    try {
+      localStorage.setItem("calligro_locale", newLocale);
+    } catch {
+      // storage blocked: the choice lasts for this visit
+    }
     document.documentElement.dir = newLocale === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = newLocale;
   };

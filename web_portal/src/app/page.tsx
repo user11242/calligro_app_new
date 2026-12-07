@@ -5,7 +5,9 @@ import Footer from "@/shared/ui/Footer";
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import Link from "next/link";
 import { db } from "@/shared/firebase/client";
-import { getFeaturedCourses } from "@/features/courses/data/courses";
+import { getCatalog } from "@/features/courses/data/courses";
+import { homeCourses } from "@/features/courses/domain/coursePolicy";
+import { isListedTeacher } from "@/features/teachers/domain/listedTeachers";
 import { getFeaturedTeachers } from "@/features/teachers/data/teachers";
 import Image from "next/image";
 import { Star, ArrowRight, Play, Layout, Users, Sparkles, Search, BookOpen, Clock, ChevronRight, ChevronLeft, CheckCircle, TrendingUp, Quote, Trophy, Medal, Map, Award } from "lucide-react";
@@ -90,7 +92,7 @@ export default function Home() {
       try {
         // Featured teachers (with their student counts) and courses: features/teachers + courses data.
         setTeachers(await getFeaturedTeachers(db, 3));
-        setFeaturedCourses(await getFeaturedCourses(db, 6));
+        setFeaturedCourses(homeCourses(await getCatalog(db), isListedTeacher, 6));
       } catch (err) {
         console.error("Home fetch error:", err);
       } finally {
@@ -693,6 +695,11 @@ export default function Home() {
           <div className="flex flex-col md:flex-row h-[80vh] md:h-[60vh] gap-4 w-full">
             {loading ? (
               <div className="w-full h-full flex items-center justify-center text-white/50">{t("home.courses.loading")}</div>
+            ) : featuredCourses.length === 0 ? (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-4 text-white/50">
+                <p>{t("course.no_courses")}</p>
+                <Link href="/courses" className="text-primary font-bold hover:underline">{t("home.courses.view_all")}</Link>
+              </div>
             ) : (
               featuredCourses.slice(0, 5).map((course) => (
                 <Link 
@@ -915,10 +922,11 @@ export default function Home() {
               {t("home.cta.desc")}
             </p>
             
-            <Link href="/login">
-              <button className="px-12 py-5 rounded-full bg-white text-black font-semibold text-sm hover:scale-105 transition-transform duration-300">
-                {t("home.cta.btn")}
-              </button>
+            <Link
+              href="/register"
+              className="inline-block px-12 py-5 rounded-full bg-white text-black font-semibold text-sm hover:scale-105 transition-transform duration-300"
+            >
+              {t("home.cta.btn")}
             </Link>
           </motion.div>
         </div>

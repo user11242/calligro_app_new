@@ -38,7 +38,7 @@ export default function DownloadPage() {
           <div className="flex flex-col sm:flex-row gap-4 w-full justify-center max-w-md">
             {/* Google Play */}
             <a
-              href="https://play.google.com/store/apps/details?id=com.calligro.app"
+              href="https://play.google.com/store/apps/details?id=com.yazan.calligro_app"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-3 px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#E8C468]/50 text-white font-bold transition-all shadow-xl group"

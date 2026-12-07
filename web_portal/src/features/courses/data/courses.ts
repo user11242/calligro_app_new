@@ -22,6 +22,11 @@ export function watchCatalog(db: Firestore, onChange: (courses: CourseDoc[]) => 
   return onSnapshot(query(collection(db, "courses"), orderBy("createdAt", "desc")), (snap) => onChange(snap.docs.map(withId)));
 }
 
+/** Every course once, newest first. */
+export async function getCatalog(db: Firestore): Promise<CourseDoc[]> {
+  return (await getDocs(query(collection(db, "courses"), orderBy("createdAt", "desc")))).docs.map(withId);
+}
+
 /** A few courses for the home page slider. */
 export async function getFeaturedCourses(db: Firestore, count = 6): Promise<CourseDoc[]> {
   return (await getDocs(query(collection(db, "courses"), limit(count)))).docs.map(withId);

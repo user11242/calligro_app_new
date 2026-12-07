@@ -1,6 +1,7 @@
 import { collection, doc, getDoc, getDocs, limit, onSnapshot, query, where, type Firestore } from "firebase/firestore";
 import { getTeacherCourses } from "@/features/courses/data/courses";
 import { teacherStudentCount } from "@/features/courses/domain/coursePolicy";
+import { isListedTeacher } from "../domain/listedTeachers";
 
 /** A teacher's public profile with its uid. */
 export type TeacherDoc = { uid: string; [field: string]: any };
@@ -19,11 +20,11 @@ export function watchTeachers(db: Firestore, onChange: (teachers: TeacherDoc[]) 
   );
 }
 
-/** A few teachers for the home page, each with how many students they teach. */
+/** A few teachers for the home page (not test accounts), most students first, each with that count. */
 export async function getFeaturedTeachers(db: Firestore, count = 3): Promise<Array<{ id: string; studentsCount: number; [field: string]: any }>> {
-  const snap = await getDocs(query(collection(db, "users"), where("role", "==", "teacher"), limit(count)));
-  return Promise.all(
-    snap.docs.map(async (d) => {
+  const snap = await getDocs(query(collection(db, "users"), where("role", "==", "teacher")));
+  const all = await Promise.all(
+    snap.docs.filter((d) => isListedTeacher(d.id)).map(async (d) => {
       let studentsCount = 0;
       try {
         studentsCount = teacherStudentCount(await getTeacherCourses(db, d.id));
@@ -33,4 +34,5 @@ export async function getFeaturedTeachers(db: Firestore, count = 3): Promise<Arr
       return { id: d.id, ...d.data(), studentsCount };
     }),
   );
+  return all.sort((a, b) => b.studentsCount - a.studentsCount).slice(0, count);
 }
