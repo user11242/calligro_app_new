@@ -24,6 +24,7 @@ import AutoTranslatedText from "@/shared/i18n/AutoTranslatedText";
 import { FEE_MULTIPLIER, calculateWebPrice, formatPrice } from "@/features/payments/domain/pricing";
 import MobileBuyBar from "@/features/courses/ui/MobileBuyBar";
 import { classStarts } from "@/features/courses/domain/courseSchedule";
+import { countText } from "@/shared/i18n/plural";
 
 // --- ICON REGISTRY MATCHING APP ---
 const ICON_REGISTRY: Record<string, any> = {
@@ -383,7 +384,7 @@ export default function CourseDetailsPage() {
               { icon: Calendar, label: t("course.facts.starts"), value: first.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) },
               { icon: Clock, label: t("course.facts.time"), value: to ? `${from} – ${to}` : from },
               { icon: Layout, label: t("course.facts.days"), value: days },
-              { icon: BookOpen, label: t("course.facts.classes"), value: (locale === "ar" && starts.length >= 3 && starts.length <= 10 ? `${starts.length} حصص` : t("course.facts.classes_value").replace("{n}", String(starts.length))) },
+              { icon: BookOpen, label: t("course.facts.classes"), value: countText(t, "course.classes", starts.length, locale) },
             ];
             return (
               <div className="grid grid-cols-2 gap-3 md:gap-4">

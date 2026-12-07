@@ -1,243 +1,196 @@
 "use client";
-import { useEffect, useState, Suspense } from "react";
-import { isListedTeacher } from "@/features/teachers/domain/listedTeachers";
+import { useEffect, useMemo, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { onAuthStateChanged, User } from "firebase/auth";
+import { motion } from "framer-motion";
+import { BadgeCheck, Loader2, Search, SearchX, X } from "lucide-react";
 import { db, auth } from "@/shared/firebase/client";
 import { watchCatalog } from "@/features/courses/data/courses";
-import { isVisibleInCatalog, matchesCategory, matchesSearch } from "@/features/courses/domain/coursePolicy";
-import { onAuthStateChanged, User } from "firebase/auth";
+import { isVisibleInCatalog, matchesCategory, matchesSearch, toDate } from "@/features/courses/domain/coursePolicy";
+import { isListedTeacher } from "@/features/teachers/domain/listedTeachers";
 import Navbar from "@/shared/ui/Navbar";
 import CourseCard from "@/features/courses/ui/CourseCard";
-import { Search, Loader2 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { watchTeachers } from "@/features/teachers/data/teachers";
+import { teacherRating, type TeacherRating } from "@/features/teachers/domain/teacherSummary";
 import { useTranslation } from "@/shared/i18n/useTranslation";
+import { countText } from "@/shared/i18n/plural";
+
+const PAGE = 9;
 
 function CoursesPageContent() {
   const searchParams = useSearchParams();
-  const [courses, setCourses] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [courses, setCourses] = useState<any[] | null>(null);
   const [search, setSearch] = useState(searchParams?.get("q") || "");
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [category, setCategory] = useState("All");
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const { t } = useTranslation();
+  const [shownCount, setShownCount] = useState(PAGE);
+  const [ratings, setRatings] = useState<Record<string, TeacherRating>>({});
+  const { t, locale } = useTranslation();
 
   const categories = ["All", ...(currentUser ? ["MyCourses"] : []), "Beginner", "Intermediate", "Advanced"];
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, selectedCategory]);
+  useEffect(() => setShownCount(PAGE), [search, category]);
 
   useEffect(() => {
     const q = searchParams?.get("q");
-    if (q !== null && q !== undefined) {
-      setSearch(q);
-    }
+    if (q !== null && q !== undefined) setSearch(q);
   }, [searchParams]);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
-    });
-    return () => unsubscribe();
-  }, []);
+  useEffect(() => onAuthStateChanged(auth, setCurrentUser), []);
 
-  useEffect(() => {
-    // Every course, newest first, live (features/courses).
-    return watchCatalog(db, (courseList) => {
-      setCourses(courseList);
-      setLoading(false);
-    });
-  }, []);
+  // Every course, live (features/courses).
+  useEffect(() => watchCatalog(db, setCourses), []);
 
-  // The shared course rules (features/courses/domain): started courses hidden unless
-  // you are in them; search; category.
-  const filteredCourses = courses.filter(
-    (c) =>
-      isVisibleInCatalog(c, currentUser?.uid) &&
-      (isListedTeacher(c.teacherId) || c.enrolledStudents?.includes(currentUser?.uid)) &&
-      matchesSearch(c, search) &&
-      matchesCategory(c, selectedCategory, currentUser?.uid),
+  // Each teacher's real rating (totalStars / reviewCount, as the app shows it).
+  useEffect(
+    () => watchTeachers(db, (list) => setRatings(Object.fromEntries(list.map((x) => [x.uid, teacherRating(x)])))),
+    [],
   );
 
-  const coursesPerPage = 5;
-  const totalPages = Math.ceil(filteredCourses.length / coursesPerPage);
-  const paginatedCourses = filteredCourses.slice((currentPage - 1) * coursesPerPage, currentPage * coursesPerPage);
+  // The shared course rules (features/courses/domain): started courses hidden unless you are in
+  // them; test teachers hidden; search; category. Then: the ones you can still join, soonest
+  // start first; your started courses after them.
+  const filtered = useMemo(() => {
+    const uid = currentUser?.uid;
+    const startOf = (c: any) => toDate(c.startDate)?.getTime() ?? Infinity;
+    const now = Date.now();
+    return (courses ?? [])
+      .filter(
+        (c) =>
+          isVisibleInCatalog(c, uid) &&
+          (isListedTeacher(c.teacherId) || c.enrolledStudents?.includes(uid)) &&
+          matchesSearch(c, search) &&
+          matchesCategory(c, category, uid),
+      )
+      .sort((a, b) => {
+        const sa = startOf(a) <= now, sb = startOf(b) <= now;
+        return Number(sa) - Number(sb) || startOf(a) - startOf(b);
+      });
+  }, [courses, currentUser, search, category]);
 
+  const filtering = search.trim() !== "" || category !== "All";
   return (
-    <main className="min-h-screen bg-transparent selection:bg-[#E8C468]/30 relative text-[#FDFBF7]">
-      
-      {/* ── AMBIENT BACKGROUND ── */}
-      <div className="fixed inset-0 z-0 pointer-events-none bg-radial-gradient opacity-[0.03]" />
-      
-      <div className="relative z-50">
-        <Navbar />
-      </div>
-      
-      {/* ── MAIN EDITORIAL LAYOUT ── */}
-      <section className="relative pt-32 md:pt-40 px-6 md:px-12 z-10 pb-64">
-        <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row gap-12 lg:gap-16">
-          
-          {/* ── LEFT COLUMN (Right in RTL): ENHANCED SIDEBAR ── */}
-          <div className="w-full lg:w-[350px] shrink-0 lg:sticky lg:top-40 self-start">
-            <div className="flex flex-col space-y-12">
-              
-              {/* Massive Title Area */}
-              <div className="space-y-6">
-                <div className="w-12 h-1 bg-[#E8C468] rounded-full" />
-                <h1 
-                  className="text-5xl md:text-6xl lg:text-[70px] font-black font-outfit uppercase tracking-tighter text-white" 
-                  style={{ lineHeight: '1.3' }}
+    <main className="min-h-screen bg-transparent text-[#FDFBF7] pt-28 md:pt-32 pb-28">
+      <Navbar />
+
+      {/* Header */}
+      <section className="px-5 md:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div>
+              <h1 className="text-3xl md:text-5xl font-black tracking-tight text-white">{t("portal.title")}</h1>
+              <p className="mt-2 max-w-xl text-sm md:text-base leading-7 text-white/50">{t("portal.subtitle")}</p>
+            </div>
+            <Link href="/verify" className="inline-flex items-center gap-1.5 text-xs md:text-sm text-white/45 hover:text-primary transition-colors">
+              <BadgeCheck className="h-4 w-4" />
+              {t("portal.verify_link")}
+            </Link>
+          </div>
+
+          {/* Search + levels */}
+          <div className="mt-6 md:mt-8 flex flex-col md:flex-row md:items-center gap-3">
+            <label className="relative block md:w-80 shrink-0">
+              <span className="sr-only">{t("portal.search_placeholder")}</span>
+              <Search className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t("portal.search_placeholder")}
+                className="w-full rounded-full bg-white/[0.05] ring-1 ring-white/10 py-3 ps-11 pe-11 text-sm text-white placeholder-white/35 outline-none transition-all focus:ring-primary/50 focus:bg-white/[0.08] [&::-webkit-search-cancel-button]:hidden"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label={t("portal.clear_filters")}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
                 >
-                  {t("portal.title") || "Courses"}
-                </h1>
-                <p className="text-white/50 text-base leading-relaxed max-w-sm">
-                  {t("portal.subtitle") || "Master the art of modern calligraphy with our premium selection of courses."}
-                </p>
-              </div>
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </label>
 
-              {/* Refined Search Pill */}
-              <div className="relative group">
-                <div className={`absolute inset-0 bg-[#E8C468]/5 rounded-2xl blur-lg transition-opacity duration-300 ${isSearchFocused ? 'opacity-100' : 'opacity-0'}`} />
-                <div className="relative flex items-center bg-white/[0.03] border border-white/10 rounded-2xl px-4 py-3.5 shadow-inner transition-colors focus-within:border-[#E8C468]/50 focus-within:bg-white/[0.05]">
-                  <Search className={`w-5 h-5 transition-colors ${isSearchFocused ? 'text-[#E8C468]' : 'text-white/30'}`} />
-                  <input 
-                    type="text" 
-                    placeholder={t("portal.search_placeholder") || "Search Library..."}
-                    onFocus={() => setIsSearchFocused(true)}
-                    onBlur={() => setIsSearchFocused(false)}
-                    className="w-full bg-transparent border-none px-4 text-sm text-white placeholder:text-white/30 outline-none"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              {/* Enhanced Categories List (Larger, more structured) */}
-              <div className="space-y-6 pt-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-white/40 font-black uppercase tracking-[0.2em]">{t("categories.title")}</span>
-                </div>
-                
-                <div className="flex flex-row lg:flex-col gap-2 lg:gap-3 overflow-x-auto hide-scrollbar pb-4 lg:pb-0">
-                  {categories.map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedCategory(cat)}
-                      className="group relative flex items-center justify-between shrink-0 transition-all duration-300 w-full"
-                    >
-                      <div className={`flex items-center px-5 py-4 rounded-xl w-full transition-all duration-300 border ${
-                        selectedCategory === cat
-                          ? "bg-white/[0.06] border-white/10"
-                          : "bg-transparent border-transparent hover:bg-white/[0.02]"
-                      }`}>
-                        <span className={`text-sm md:text-base font-bold tracking-wide transition-colors duration-300 ${
-                          selectedCategory === cat 
-                            ? "text-white" 
-                            : "text-white/50 group-hover:text-white/80"
-                        }`}>
-                          {t(`categories.${cat.toLowerCase()}`)}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Verify Certificate Button */}
-              <div className="pt-8">
-                <Link
-                  href="/verify"
-                  className="group relative flex items-center justify-between bg-gradient-to-r from-[#d4af37]/10 to-transparent border border-[#d4af37]/20 rounded-2xl p-5 hover:bg-[#d4af37]/20 hover:border-[#d4af37]/40 transition-all duration-300"
-                >
-                  <div className="flex flex-col">
-                    <span className="text-white font-bold text-lg mb-1">{t("portal.verify_btn_title") || "Verify a Certificate"}</span>
-                    <span className="text-white/50 text-xs">{t("portal.verify_btn_subtitle") || "Check the authenticity of an ID"}</span>
-                  </div>
-                  <div className="w-10 h-10 rounded-full bg-[#d4af37] flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.4)] group-hover:scale-110 transition-transform">
-                    <svg className="w-5 h-5 text-[#111111]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                </Link>
-              </div>
-
+            <div className="flex gap-2 overflow-x-auto hide-scrollbar -mx-5 px-5 md:mx-0 md:px-0" role="tablist">
+              {categories.map((cat) => {
+                const active = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setCategory(cat)}
+                    className={`relative shrink-0 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${
+                      active ? "text-black" : "text-white/60 hover:text-white bg-white/[0.04] ring-1 ring-white/[0.07]"
+                    }`}
+                  >
+                    {active && <motion.span layoutId="course-cat" className="absolute inset-0 rounded-full bg-primary" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+                    <span className="relative">{t(`categories.${cat.toLowerCase()}`)}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* ── VERTICAL DIVIDER ── */}
-          <div className="hidden lg:block w-px bg-gradient-to-b from-white/10 via-white/5 to-transparent self-stretch" />
+          <p className="mt-4 mb-5 text-xs text-white/40">{courses ? countText(t, "portal.count", filtered.length, locale) : " "}</p>
 
-          {/* ── RIGHT COLUMN (Left in RTL): STACKED DECK COURSES ── */}
-          <div className="flex-1 w-full min-w-0">
-            {loading ? (
-              <div className="flex flex-col items-center justify-center py-40 gap-6 h-full">
-                <Loader2 className="w-10 h-10 text-white/20 animate-spin" />
-              </div>
-            ) : filteredCourses.length > 0 ? (
-              <div className="flex flex-col relative pb-[20vh]">
-                <AnimatePresence>
-                  {paginatedCourses.map((course, idx) => {
-                    return (
-                      <motion.div
-                        key={course.id}
-                        layout
-                        initial={{ opacity: 0, y: 50 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                        className="w-full relative"
-                      >
-                        <CourseCard course={course} />
-                      </motion.div>
-                    );
-                  })}
-                </AnimatePresence>
-                
-                {/* Pagination Controls */}
-                {totalPages > 1 && (
-                  <div className="flex items-center justify-center space-x-6 rtl:space-x-reverse pt-12 border-t border-white/5 mt-12">
-                    <button
-                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                      disabled={currentPage === 1}
-                      className="px-5 py-2.5 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none rounded-xl text-white text-sm font-bold uppercase tracking-widest transition-all border border-white/10"
-                    >
-                      {t("pagination.prev") || "Prev"}
-                    </button>
-                    <span className="text-white/60 text-sm font-bold tracking-widest">
-                      {currentPage} / {totalPages}
-                    </span>
-                    <button
-                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                      disabled={currentPage === totalPages}
-                      className="px-5 py-2.5 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none rounded-xl text-white text-sm font-bold uppercase tracking-widest transition-all border border-white/10"
-                    >
-                      {t("pagination.next") || "Next"}
-                    </button>
+          {/* Courses */}
+          {courses === null ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="rounded-[24px] bg-[#171717] ring-1 ring-white/[0.06] p-2 animate-pulse">
+                  <div className="aspect-video rounded-[18px] bg-white/[0.05]" />
+                  <div className="space-y-3 p-3">
+                    <div className="h-5 w-3/4 rounded bg-white/[0.06]" />
+                    <div className="h-3 w-1/2 rounded bg-white/[0.04]" />
+                    <div className="h-16 rounded-2xl bg-white/[0.03]" />
                   </div>
-                )}
+                </div>
+              ))}
+            </div>
+          ) : filtered.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                {filtered.slice(0, shownCount).map((course, i) => (
+                  <motion.div
+                    key={course.id}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, delay: Math.min(i % PAGE, 5) * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <CourseCard course={course} teacherRating={ratings[course.teacherId]} />
+                  </motion.div>
+                ))}
               </div>
-            ) : (
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="flex flex-col items-start justify-center py-32 space-y-8"
-              >
-                <h2 className="text-3xl font-light text-white/40 tracking-wide">
-                  {t("portal.no_results") || "No courses found."}
-                </h2>
-                <button 
-                  onClick={() => { setSearch(""); setSelectedCategory("All"); }}
-                  className="px-6 py-3 bg-white/5 hover:bg-white/10 rounded-xl text-white text-xs font-black uppercase tracking-widest transition-colors border border-white/10"
+              {filtered.length > shownCount && (
+                <div className="mt-10 flex justify-center">
+                  <button
+                    onClick={() => setShownCount((n) => n + PAGE)}
+                    className="rounded-full ring-1 ring-white/15 px-8 py-3 text-sm font-bold text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    {t("portal.show_more")}
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="flex flex-col items-center py-24 text-center gap-4">
+              <SearchX className="h-8 w-8 text-white/25" />
+              <p className="max-w-sm text-white/55">{filtering ? t("portal.no_results") : t("portal.no_courses_now")}</p>
+              {filtering && (
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setCategory("All");
+                  }}
+                  className="text-sm font-bold text-primary hover:underline"
                 >
-                  {t("portal.clear_filters") || "Clear Filters"}
+                  {t("portal.clear_filters")}
                 </button>
-              </motion.div>
-            )}
-          </div>
-
+              )}
+            </div>
+          )}
         </div>
       </section>
     </main>
@@ -246,7 +199,7 @@ function CoursesPageContent() {
 
 export default function CoursesPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#050505] flex items-center justify-center"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>}>
       <CoursesPageContent />
     </Suspense>
   );
