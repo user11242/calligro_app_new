@@ -6,13 +6,13 @@ import { useTranslation } from "@/shared/i18n/useTranslation";
 import TeacherAvatar from "./TeacherAvatar";
 
 /** A teacher in the directory: photo, name, real rating and students. The rest is on their profile. */
-export default function TeacherCard({ teacher }: { teacher: TeacherSummary }) {
+export default function TeacherCard({ teacher, surface }: { teacher: TeacherSummary; surface?: string }) {
   const { t } = useTranslation();
 
   return (
     <Link
       href={`/teachers/${teacher.uid}`}
-      className="group block rounded-3xl bg-white/[0.03] border border-white/[0.06] p-2 transition-all duration-300 hover:bg-white/[0.06] hover:border-white/15 hover:-translate-y-0.5"
+      className={`group block rounded-3xl p-2 transition-all duration-300 hover:-translate-y-0.5 ${surface ?? "bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] hover:border-white/15"}`}
     >
       <TeacherAvatar name={teacher.name} photoUrl={teacher.photoUrl} className="aspect-square w-full rounded-[20px]" />
 

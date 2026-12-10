@@ -10,7 +10,7 @@ export default function DownloadPage() {
   const { t } = useTranslation();
 
   return (
-    <main className="min-h-screen bg-[#0A0A0A] text-[#FDFBF7] selection:bg-[#E8C468]/30 flex flex-col justify-between">
+    <main className="min-h-screen overflow-x-clip bg-[#0A0A0A] text-[#FDFBF7] selection:bg-[#E8C468]/30 flex flex-col justify-between">
       <Navbar />
 
       <section className="relative pt-36 md:pt-44 pb-24 px-6 md:px-12 flex-1 flex flex-col items-center justify-center text-center">

@@ -95,7 +95,7 @@ export default function PerfectCalligraphyAboutPage() {
   return (
     <main
       ref={containerRef}
-      className="relative text-[#FDFBF7] selection:bg-[#E8C468] selection:text-black bg-[#1F1F1F] h-[400vh]"
+      className="relative overflow-x-clip text-[#FDFBF7] selection:bg-[#E8C468] selection:text-black bg-[#1F1F1F] h-[400vh]"
     >
       <div className="relative z-50">
         <Navbar />
@@ -231,7 +231,7 @@ export default function PerfectCalligraphyAboutPage() {
       {/* SECTION 1: THE ORIGIN (100vh - 200vh) */}
       {/* Pen is on the right, content is on the left */}
       <section className="absolute top-[100vh] w-full h-[100vh] flex items-center z-20">
-        <div className="w-full md:w-[45%] mr-auto pr-8 md:pr-12 pl-6 md:pl-20 flex justify-end text-right">
+        <div className="w-full lg:w-[45%] mr-auto pr-8 lg:pr-12 pl-6 lg:pl-20 flex justify-end text-right">
           <motion.div 
             initial={{ opacity: 0, x: -50, filter: "blur(10px)" }}
             whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
@@ -242,7 +242,7 @@ export default function PerfectCalligraphyAboutPage() {
             <span className="text-[#E8C468] font-bold tracking-[0.3em] uppercase text-sm mb-4 block">
               {t("story_about.ch1.label")}
             </span>
-            <h2 className="text-5xl md:text-7xl font-black font-outfit uppercase text-white mb-8 leading-tight">
+            <h2 className="text-5xl lg:text-7xl font-black font-outfit uppercase text-white mb-8 leading-tight">
               {t("story_about.ch1.title")}
             </h2>
             
@@ -270,7 +270,7 @@ export default function PerfectCalligraphyAboutPage() {
       {/* SECTION 2: THE PRESENT (200vh - 300vh) */}
       {/* Pen is on the left, content is on the right */}
       <section className="absolute top-[200vh] w-full h-[100vh] flex items-center z-20">
-        <div className="w-full md:w-[45%] ml-auto pl-8 md:pl-12 pr-6 md:pr-20 text-left">
+        <div className="w-full lg:w-[45%] ml-auto pl-8 lg:pl-12 pr-6 lg:pr-20 text-left">
           <motion.div 
             initial={{ opacity: 0, x: 50, filter: "blur(10px)" }}
             whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
@@ -281,7 +281,7 @@ export default function PerfectCalligraphyAboutPage() {
             <span className="text-[#E8C468] font-bold tracking-[0.3em] uppercase text-sm mb-4 block">
               {t("story_about.ch2.label")}
             </span>
-            <h2 className="text-5xl md:text-7xl font-black font-outfit uppercase text-white mb-10 leading-tight">
+            <h2 className="text-5xl lg:text-7xl font-black font-outfit uppercase text-white mb-10 leading-tight">
               {t("story_about.ch2.title")}
             </h2>
             

@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { auth, db } from "@/shared/firebase/client";
 import { onAuthStateChanged } from "firebase/auth";
+import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
 import Image from "next/image";
 import Link from "next/link";
 import CertificateModal from "@/features/certificates/ui/CertificateModal";
@@ -87,15 +88,110 @@ export default function AdminCertificatesPage() {
     try {
       const user = auth.currentUser;
       if (!user) return;
-      const token = await user.getIdToken();
-      const res = await getAdminCertificatesDataAction(token);
-      if (res.success) {
-        setCourses(res.courses || []);
-        setTeachers(res.teachers || []);
-        setCertificates(res.certificates || []);
-        setStudentsByCourse(res.studentsByCourse || {});
-        setUserDetailsMap(res.userDetailsMap || {});
+
+      // 1. Try server action
+      try {
+        const token = await user.getIdToken();
+        const res = await getAdminCertificatesDataAction(token);
+        if (res.success && res.courses) {
+          setCourses(res.courses || []);
+          setTeachers(res.teachers || []);
+          setCertificates(res.certificates || []);
+          setStudentsByCourse(res.studentsByCourse || {});
+          setUserDetailsMap(res.userDetailsMap || {});
+          return;
+        } else {
+          console.warn("Server action returned error:", (res as any)?.error);
+        }
+      } catch (err) {
+        console.warn("Server action failed, using client fallback:", err);
       }
+
+      // 2. Client-side fallback
+      const [coursesSnap, certsSnap, teachersSnap] = await Promise.all([
+        getDocs(collection(db, "courses")),
+        getDocs(collection(db, "certificates")),
+        getDocs(query(collection(db, "users"), where("role", "==", "teacher"))),
+      ]);
+
+      const courseList: any[] = coursesSnap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          courseName: data.courseName || data.courseTitle || data.title || "Untitled Course",
+          enrolledStudents: Array.isArray(data.enrolledStudents) ? data.enrolledStudents.map(String) : [],
+          teacherId: String(data.teacherId || ""),
+          totalHours: typeof data.totalHours === "number" ? data.totalHours : (data.durationHours || null),
+          ...data,
+        };
+      });
+
+      const certList: any[] = certsSnap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          ...data,
+          issueDate: data.issueDate?.toDate ? data.issueDate.toDate().toISOString() : data.issueDate || null,
+        };
+      });
+
+      const teacherMap: Record<string, any> = {};
+      const userMap: Record<string, any> = {};
+      teachersSnap.docs.forEach((d) => {
+        const u = d.data();
+        const info = {
+          id: d.id,
+          name: u.name || u.displayName || u.email?.split("@")[0] || "Teacher",
+          email: u.email || "",
+          photoUrl: u.photoUrl || u.profilePic || u.avatarUrl || null,
+          signatureUrl: u.signatureUrl || null,
+          role: u.role || "teacher",
+        };
+        teacherMap[d.id] = info;
+        userMap[d.id] = info;
+      });
+
+      // Collect student IDs
+      const studentUids = new Set<string>();
+      courseList.forEach((c) => {
+        (c.enrolledStudents || []).forEach((uid: string) => studentUids.add(uid));
+      });
+      certList.forEach((cert) => {
+        if (cert.studentId) studentUids.add(cert.studentId);
+      });
+
+      await Promise.all(
+        Array.from(studentUids).map(async (uid) => {
+          if (userMap[uid]) return;
+          try {
+            const uSnap = await getDoc(doc(db, "users", uid));
+            if (uSnap.exists()) {
+              const u = uSnap.data()!;
+              userMap[uid] = {
+                id: uid,
+                name: u.name || u.displayName || u.email?.split("@")[0] || "Student",
+                email: u.email || "",
+                photoUrl: u.photoUrl || u.profilePic || u.avatarUrl || null,
+              };
+            } else {
+              userMap[uid] = { id: uid, name: "Student", email: "" };
+            }
+          } catch {
+            userMap[uid] = { id: uid, name: "Student", email: "" };
+          }
+        })
+      );
+
+      const sByCourse: Record<string, any[]> = {};
+      courseList.forEach((c) => {
+        sByCourse[c.id] = (c.enrolledStudents || []).map((uid: string) => userMap[uid] || { id: uid, name: "Student", email: "" });
+      });
+
+      setCourses(courseList);
+      setCertificates(certList);
+      setTeachers(Object.values(teacherMap));
+      setStudentsByCourse(sByCourse);
+      setUserDetailsMap(userMap);
     } catch (e) {
       console.error("Failed to load admin certificates data:", e);
     } finally {

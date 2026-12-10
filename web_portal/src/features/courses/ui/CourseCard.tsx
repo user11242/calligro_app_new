@@ -18,7 +18,7 @@ const LEVEL_DOT: Record<string, string> = {
  * Domestika and MasterClass use): what it is, who teaches it and how they are rated,
  * when it runs, and what it costs, with one clear button.
  */
-export default function CourseCard({ course, teacherRating }: { course: any; teacherRating?: TeacherRating }) {
+export default function CourseCard({ course, teacherRating, surface }: { course: any; teacherRating?: TeacherRating; surface?: string }) {
   const c = useCourseInfo(course);
   const { t } = c;
   const fewSeats = c.seatsLeft !== null && c.seatsLeft <= 4 && !c.started;
@@ -29,7 +29,7 @@ export default function CourseCard({ course, teacherRating }: { course: any; tea
   return (
     <Link
       href={`/courses/${course.id}`}
-      className="group flex h-full flex-col rounded-[24px] bg-[#171717] ring-1 ring-white/[0.06] transition-all duration-300 hover:ring-white/15 hover:bg-[#1b1b1b] hover:-translate-y-1 hover:shadow-[0_28px_60px_-30px_rgba(0,0,0,0.9)]"
+      className={`group flex h-full flex-col rounded-[24px] transition-all duration-300 hover:-translate-y-1 hover:ring-white/15 ${surface ?? "bg-[#171717] ring-1 ring-white/[0.06] hover:bg-[#1b1b1b] hover:shadow-[0_28px_60px_-30px_rgba(0,0,0,0.9)]"}`}
     >
       {/* What */}
       <div className="relative m-2 mb-0 aspect-video overflow-hidden rounded-[18px] bg-[#111]">

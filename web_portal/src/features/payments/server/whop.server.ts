@@ -18,7 +18,8 @@ export async function createWhopCheckout(params: CreateCheckoutParams) {
     throw new Error("WHOP_API_KEY is not configured in environment variables");
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://calligroacademy.com";
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const appUrl = envUrl && envUrl.startsWith("https://") ? envUrl : "https://calligroacademy.com"; // Whop: https only
   const redirectUrl = params.redirectUrl || `${appUrl}/courses/${params.courseId}/success`;
 
   // Whop plan variant title has a hard 30-character limit

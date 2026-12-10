@@ -257,6 +257,22 @@ export async function loadTeacherCertificates(db: Firestore, caller: Caller, tea
   };
 }
 
+function toPlainJson<T>(data: T): T {
+  return JSON.parse(
+    JSON.stringify(data, (key, value) => {
+      if (value && typeof value === "object") {
+        if (typeof value.toDate === "function") {
+          return value.toDate().toISOString();
+        }
+        if (typeof value._seconds === "number") {
+          return new Date(value._seconds * 1000).toISOString();
+        }
+      }
+      return value;
+    })
+  );
+}
+
 /** All courses, certificates, teachers, and enrolled students for the Admin Certificates Hub. */
 export async function loadAdminAllCertificates(db: Firestore, caller: Caller) {
   if (!caller.isAdmin) {
@@ -380,12 +396,12 @@ export async function loadAdminAllCertificates(db: Firestore, caller: Caller) {
     });
   });
 
-  return {
+  return toPlainJson({
     success: true as const,
     teachers: Object.values(teachersMap),
     courses,
     certificates,
     studentsByCourse,
     userDetailsMap,
-  };
+  });
 }

@@ -118,8 +118,8 @@ export default function RefundPolicyPage() {
                   <p className="text-[10px] text-white/30 uppercase font-black mb-1">
                     {isAr ? "البريد الإلكتروني للدعم" : isTr ? "Destek E-postası" : "Support Email"}
                   </p>
-                  <a href="mailto:support@calligroacademy.com" className="text-sm font-bold text-primary hover:underline">
-                    support@calligroacademy.com
+                  <a href="mailto:calligro.team@gmail.com" className="text-sm font-bold text-primary hover:underline">
+                    calligro.team@gmail.com
                   </a>
                 </div>
                 <div className="glass p-5 rounded-2xl border-white/5">

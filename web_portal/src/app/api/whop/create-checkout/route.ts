@@ -42,7 +42,16 @@ export async function POST(req: NextRequest) {
     const finalAmount = calculateWebPrice(Number(courseData!.price));
     const courseName = courseData!.courseName || courseData!.courseTitle || "Calligro Course Enrollment";
 
-    const origin = req.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "https://calligroacademy.com";
+    // Whop only accepts https:// return addresses. On a computer (http://localhost) the request's
+    // own origin is refused ("The redirect URL must be a valid URL, starting with https://"),
+    // so anything that is not https comes back to the live site instead.
+    const isHttps = (u?: string | null): u is string => !!u && u.startsWith("https://");
+    const requestOrigin = req.headers.get("origin");
+    const origin = isHttps(requestOrigin)
+      ? requestOrigin
+      : isHttps(process.env.NEXT_PUBLIC_APP_URL)
+        ? process.env.NEXT_PUBLIC_APP_URL
+        : "https://calligroacademy.com";
     const redirectUrl = `${origin}/courses/${courseId}/success`;
 
     const checkout = await createWhopCheckout({
