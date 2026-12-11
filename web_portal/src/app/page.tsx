@@ -79,13 +79,13 @@ export default function Home() {
             isRTL={isRTL}
           />
           {catalog === null ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
               {[0, 1, 2].map((i) => (
                 <div key={i} className={`h-[420px] animate-pulse rounded-[24px] ${SURFACE}`} />
               ))}
             </div>
           ) : upcoming.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
               {upcoming.map((course) => (
                 <CourseCard key={course.id} course={course} teacherRating={ratings[course.teacherId]} surface={SURFACE} />
               ))}

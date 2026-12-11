@@ -18,7 +18,7 @@ export default function HowItWorks() {
     <section className="px-5 md:px-8 py-20 md:py-28">
       <div className="mx-auto max-w-6xl">
         <SectionHeader eyebrow={t("home.eyebrow.how")} title={t("home.how.title")} desc={t("home.how.desc")} center />
-        <ol className="relative grid gap-4 md:grid-cols-3 md:gap-6">
+        <ol className="relative grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
           <div className="pointer-events-none absolute inset-x-[16%] top-[52px] hidden h-px bg-gradient-to-r from-transparent via-white/15 to-transparent md:block" aria-hidden />
           {STEPS.map(({ n, icon: Icon }) => (
             <li key={n} className="relative flex items-start gap-5 rounded-[24px] p-5 md:flex-col md:items-center md:p-6 md:text-center">

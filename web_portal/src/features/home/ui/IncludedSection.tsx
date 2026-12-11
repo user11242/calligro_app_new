@@ -34,7 +34,7 @@ export default function IncludedSection() {
       <div className="mx-auto max-w-6xl">
         <SectionHeader eyebrow={t("home.eyebrow.included")} title={t("home.included.title")} desc={t("home.included.desc")} />
 
-        <div className="grid gap-4 md:grid-cols-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
           {/* Live classes: a class on screen */}
           <div className={`${tile} p-6 md:col-span-4 md:p-7`}>
             <TileHead icon={Video} title={t("course.inc.live")} desc={t("home.included.live")} />

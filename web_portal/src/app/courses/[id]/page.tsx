@@ -343,7 +343,7 @@ export default function CourseDetailsPage() {
           {t("portal.title")}
         </Link>
 
-        <div className="grid gap-8 xl:grid-cols-[1fr_370px] xl:gap-12 items-start">
+        <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_370px] xl:gap-12 items-start">
           {/* ── Main ── */}
           <div className="min-w-0">
             {/* Picture */}
@@ -404,7 +404,7 @@ export default function CourseDetailsPage() {
               {/* What you will learn */}
               <Section title={t("course.curriculum")}>
                 {lessons.length > 0 ? (
-                  <ol className="grid gap-2.5 md:grid-cols-2">
+                  <ol className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                     {lessons.map((lesson: any, i: number) => (
                       <li key={i} className="flex items-center gap-3.5 rounded-2xl bg-[#161616] px-4 py-3.5 ring-1 ring-white/[0.06]">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary tabular-nums">

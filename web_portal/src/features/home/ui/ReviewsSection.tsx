@@ -70,7 +70,7 @@ export default function ReviewsSection({
       <div className="relative mx-auto max-w-6xl">
         <SectionHeader eyebrow={t("home.eyebrow.reviews")} title={t("home.reviews.title")} desc={t("home.reviews.desc")} />
 
-        <div className="grid gap-4 lg:grid-cols-[300px_1fr] lg:gap-5">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-5">
           {/* The score: out of 5, how positive, how it splits, and per teacher */}
           <div className={`${CARD} p-6 lg:self-start`}>
             <p className="text-xs font-bold tracking-wide text-white/45">{t("home.reviews.panel_title")}</p>

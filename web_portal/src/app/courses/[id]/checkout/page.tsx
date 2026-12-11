@@ -272,7 +272,7 @@ function CheckoutView({
         </div>
       )}
 
-      <div className="mt-8 grid items-start gap-5 lg:grid-cols-[1fr_400px] lg:gap-8">
+      <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
         {/* What you are buying */}
         <section className="order-2 space-y-5 lg:order-1">
           <div className={`overflow-hidden rounded-[28px] ${SURFACE}`}>
@@ -299,7 +299,7 @@ function CheckoutView({
               )}
 
               {/* When */}
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {(c.startsLine || c.started) && (
                   <div className="flex items-start gap-3 rounded-2xl bg-white/[0.04] p-4">
                     <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
@@ -325,7 +325,7 @@ function CheckoutView({
           {/* What is included */}
           <div className={`rounded-[28px] p-6 md:p-8 ${SURFACE}`}>
             <h2 className="text-lg font-bold text-white">{t("checkout.included_title")}</h2>
-            <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+            <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {included.map(({ icon: Icon, text }) => (
                 <li key={text} className="flex items-start gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-primary">

@@ -12,7 +12,7 @@ export default function FaqSection() {
   const { t } = useTranslation();
   return (
     <section className="px-5 md:px-8 py-20 md:py-28">
-      <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
+      <div className="mx-auto grid grid-cols-1 max-w-6xl gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <SectionHeader eyebrow={t("home.eyebrow.faq")} title={t("home.faq.title")} />
           <div className={`-mt-4 hidden rounded-[24px] p-5 lg:block ${SURFACE}`}>
