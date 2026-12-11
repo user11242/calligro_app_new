@@ -1,12 +1,18 @@
 import { MetadataRoute } from 'next'
+import { SITE_URL } from '@/shared/seo/site'
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin/', '/api/', '/login/'],
+      // Private or per-account pages: nothing for Google there.
+      disallow: [
+        '/admin/', '/api/', '/login', '/register', '/profile', '/teacher/', '/verify/',
+        '/courses/*/checkout', '/courses/*/success', '/courses/*/classroom', '/courses/*/recording', '/courses/*/certificate',
+      ],
     },
-    sitemap: 'https://calligroacademy.com/sitemap.xml',
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   }
 }

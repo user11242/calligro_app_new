@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Outfit, Playfair_Display, Aref_Ruqaa, Amiri, Marhey } from "next/font/google";
 import "./globals.css";
+import { SITE_URL, SITE_NAME, HOME_TITLE, HOME_DESCRIPTION, OG_IMAGE } from "@/shared/seo/site";
+import JsonLd from "@/shared/seo/JsonLd";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
@@ -10,34 +12,29 @@ const amiri = Amiri({ weight: ["400", "700"], subsets: ["arabic"], variable: "--
 const marhey = Marhey({ weight: ["300", "400", "500", "600", "700"], subsets: ["arabic"], variable: "--font-marhey" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://calligroacademy.com'),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Calligro Academy | Master the Art of Arabic Calligraphy",
-    template: "%s | Calligro Academy",
+    default: HOME_TITLE,
+    template: "%s | كاليغرو Calligro",
   },
-  description: "Enroll in world-class calligraphy courses with global master teachers. Master the ancient art today and get a 50% discount on all courses!",
+  description: HOME_DESCRIPTION,
+  applicationName: "Calligro",
+  keywords: ["تعلم الخط العربي", "دورات الخط العربي", "خط الرقعة", "خط النسخ", "خط الديواني", "خط الثلث", "دورة خط عربي أونلاين", "Arabic calligraphy course", "Calligro"],
   openGraph: {
-    title: "Calligro Academy | Master the Art of Arabic Calligraphy",
-    description: "Enroll in world-class calligraphy courses with global master teachers. Master the ancient art today and get a 50% discount on all courses!",
-    url: "https://calligroacademy.com",
-    siteName: "Calligro Academy",
-    images: [
-      {
-        url: "/assets/images/Logo.png",
-        width: 800,
-        height: 600,
-        alt: "Calligro Academy Logo",
-      },
-    ],
-    locale: "en_US",
-    alternateLocale: "ar_AR",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    images: [{ url: OG_IMAGE, width: 800, height: 600, alt: "Calligro Academy" }],
+    locale: "ar_AR",
+    alternateLocale: ["en_US", "tr_TR"],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Calligro Academy | Master the Art of Arabic Calligraphy",
-    description: "Enroll in world-class calligraphy courses with global master teachers. Master the ancient art today and get a 50% discount on all courses!",
-    images: ["/assets/images/Logo.png"],
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    images: [OG_IMAGE],
   },
   robots: {
     index: true,
@@ -50,11 +47,39 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+    : {}),
   icons: {
     icon: "/assets/images/Logo.png",
     shortcut: "/assets/images/Logo.png",
     apple: "/assets/images/Logo.png",
   },
+};
+
+/** Who we are, for Google (the academy and the site search). */
+const SITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "EducationalOrganization",
+      "@id": `${SITE_URL}/#org`,
+      name: "Calligro Academy",
+      alternateName: ["كاليغرو", "أكاديمية كاليغرو", "Calligro"],
+      url: SITE_URL,
+      logo: `${SITE_URL}${OG_IMAGE}`,
+      email: "calligro.team@gmail.com",
+      description: HOME_DESCRIPTION,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "كاليغرو Calligro",
+      url: SITE_URL,
+      inLanguage: "ar",
+      publisher: { "@id": `${SITE_URL}/#org` },
+    },
+  ],
 };
 
 import { LocaleProvider } from "@/shared/i18n/LocaleContext";
@@ -67,6 +92,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl">
       <body className={`${inter.variable} ${outfit.variable} ${playfair.variable} ${arefRuqaa.variable} ${amiri.variable} ${marhey.variable} font-sans antialiased`}>
+        <JsonLd data={SITE_JSON_LD} />
         <LocaleProvider>
           {children}
         </LocaleProvider>

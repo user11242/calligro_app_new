@@ -1,44 +1,39 @@
 import { MetadataRoute } from 'next'
+import { SITE_URL } from '@/shared/seo/site'
+import { getSeoIndex } from '@/shared/seo/catalog.server'
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://calligroacademy.com'
+export const revalidate = 3600
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const now = new Date()
+  const page = (path: string, changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'], priority: number) => ({
+    url: `${SITE_URL}${path}`,
+    lastModified: now,
+    changeFrequency,
+    priority,
+  })
+  const { courses, teachers } = await getSeoIndex()
 
   return [
-    {
-      url: `${baseUrl}`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/about`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/courses`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/teachers`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/terms`,
-      lastModified: new Date(),
-      changeFrequency: 'yearly',
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/privacy`,
-      lastModified: new Date(),
-      changeFrequency: 'yearly',
-      priority: 0.5,
-    },
+    page('', 'daily', 1),
+    page('/courses', 'daily', 0.9),
+    page('/teachers', 'weekly', 0.8),
+    page('/about', 'monthly', 0.7),
+    page('/download', 'monthly', 0.6),
+    ...courses.map((c) => ({
+      url: `${SITE_URL}/courses/${c.id}`,
+      lastModified: c.updatedAt ?? now,
+      changeFrequency: 'weekly' as const,
+      priority: c.open ? 0.8 : 0.5,
+    })),
+    ...teachers.map((t) => ({
+      url: `${SITE_URL}/teachers/${t.uid}`,
+      lastModified: t.updatedAt ?? now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    })),
+    page('/terms', 'yearly', 0.3),
+    page('/privacy', 'yearly', 0.3),
+    page('/refund', 'yearly', 0.3),
   ]
 }
