@@ -50,6 +50,15 @@ service cloud.firestore {
       return request.resource.data.keys().hasAny(['payoutSettings']) &&
         (resource == null || request.resource.data.diff(resource.data).affectedKeys().hasAny(['payoutSettings']));
     }
+    // What an account may say about itself when its role is first set (sign-up, app or website):
+    // a student, or a teacher WAITING for approval. Never approved, never its own commission or
+    // rating totals — before, the write after the push token could say "approved" and pick a
+    // commission, making anyone an approved teacher without an admin.
+    function isSignupProfile(d) {
+      return (d.role == 'student' || (d.role == 'teacher' && d.get('status', '') == 'pending')) &&
+        !d.keys().hasAny(['commissionRate', 'approved']) &&
+        d.get('totalStars', 0) == 0 && d.get('reviewCount', 0) == 0;
+    }
     // Follow counters only. Rating totals (totalStars / reviewCount) are
     // computed by the server from the reviews (functions/ratings.js); the app
     // can no longer add or remove stars (anyone could, ±5 per write).
@@ -98,8 +107,7 @@ service cloud.firestore {
       
       // ✅ FIXED: Allow initial document creation without a role (for FCM token save)
       allow create: if isOwner(userId) && !writesPayoutPublicly() && (
-        (request.resource.data.role == 'student') || 
-        (request.resource.data.role == 'teacher' && request.resource.data.status == 'pending') ||
+        isSignupProfile(request.resource.data) ||
         request.resource.data.keys().hasOnly(['fcmToken', 'preferredLanguage', 'lastTokenUpdate'])
       );
       
@@ -110,7 +118,7 @@ service cloud.firestore {
         isAdmin() || 
         (isOwner(userId) && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'commissionRate', 'totalStars', 'reviewCount']) ||
-          (!resource.data.keys().hasAny(['role']) && request.resource.data.role in ['student', 'teacher'])
+          (!resource.data.keys().hasAny(['role']) && isSignupProfile(request.resource.data))
         )) ||
         isPublicCounterUpdate()
       );
@@ -168,7 +176,7 @@ service cloud.firestore {
     match /teachers/{teacherId} {
       allow read: if true;
       allow create: if !writesPayoutPublicly() &&
-        ((isOwner(teacherId) && request.resource.data.role == 'teacher' && request.resource.data.status == 'pending') || isAdmin());
+        ((isOwner(teacherId) && request.resource.data.role == 'teacher' && isSignupProfile(request.resource.data)) || isAdmin());
       allow update: if !writesPayoutPublicly() && (isAdmin() ||
         (isOwner(teacherId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['totalStars', 'reviewCount'])));
       allow delete: if isAdmin();
