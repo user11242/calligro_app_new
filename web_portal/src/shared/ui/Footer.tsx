@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useTranslation } from "@/shared/i18n/useTranslation";
+import { BRAND_PROFILES } from "@/shared/seo/site";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -15,13 +16,14 @@ export default function Footer() {
             <Link href="/" className="text-3xl font-black font-outfit uppercase tracking-tighter text-white hover:opacity-80 transition-opacity">
               Calligro
             </Link>
+            <p className="text-sm font-bold text-white/60">{t("footer.brand_line")}</p>
             <p className="text-[9px] font-black uppercase tracking-[4px] text-white/30">
                {t("footer.academy_portal")} &copy; {currentYear}
             </p>
           </div>
 
           {/* Right: Categorized Links */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-12 gap-y-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-12 gap-y-6">
             <div className="space-y-3">
               <h3 className="text-[10px] font-black uppercase tracking-[2px] text-white/40">{t("footer.academic")}</h3>
               <ul className="space-y-1.5 flex flex-col">
@@ -34,6 +36,15 @@ export default function Footer() {
               <ul className="space-y-1.5 flex flex-col">
                 <Link href="/login" className="text-xs font-bold text-white hover:text-white/70 transition-colors uppercase tracking-widest">{t("footer.portal")}</Link>
                 <Link href="mailto:calligro.team@gmail.com" className="text-xs font-bold text-white hover:text-white/70 transition-colors uppercase tracking-widest">{t("footer.contact")}</Link>
+              </ul>
+            </div>
+            <div className="space-y-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[2px] text-white/40">{t("footer.follow")}</h3>
+              <ul className="space-y-1.5 flex flex-col">
+                <a href={BRAND_PROFILES.instagram} target="_blank" rel="noopener" className="text-xs font-bold text-white hover:text-white/70 transition-colors uppercase tracking-widest">Instagram</a>
+                <a href={BRAND_PROFILES.facebook} target="_blank" rel="noopener" className="text-xs font-bold text-white hover:text-white/70 transition-colors uppercase tracking-widest">Facebook</a>
+                <a href={BRAND_PROFILES.appStore} target="_blank" rel="noopener" className="text-xs font-bold text-white hover:text-white/70 transition-colors uppercase tracking-widest">App Store</a>
+                <a href={BRAND_PROFILES.googlePlay} target="_blank" rel="noopener" className="text-xs font-bold text-white hover:text-white/70 transition-colors uppercase tracking-widest">Google Play</a>
               </ul>
             </div>
             <div className="space-y-3">

@@ -19,3 +19,11 @@ export function absoluteImage(src: unknown): string {
   if (/^https?:\/\//.test(src)) return src;
   return `${SITE_URL}/${src.replace(/^\/+/, "")}`;
 }
+
+/** Calligro's official pages elsewhere: shown in the footer and told to Google as the same brand. */
+export const BRAND_PROFILES = {
+  instagram: "https://www.instagram.com/calligro.official/",
+  facebook: "https://www.facebook.com/p/Calligro-61595460302148/",
+  appStore: "https://apps.apple.com/app/calligro-learn-calligraphy/id6761537808",
+  googlePlay: "https://play.google.com/store/apps/details?id=com.yazan.calligro_app",
+} as const;

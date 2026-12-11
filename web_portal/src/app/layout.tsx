@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Outfit, Playfair_Display, Aref_Ruqaa, Amiri, Marhey } from "next/font/google";
 import "./globals.css";
-import { SITE_URL, SITE_NAME, HOME_TITLE, HOME_DESCRIPTION, OG_IMAGE } from "@/shared/seo/site";
+import { SITE_URL, SITE_NAME, HOME_TITLE, HOME_DESCRIPTION, OG_IMAGE, BRAND_PROFILES } from "@/shared/seo/site";
 import JsonLd from "@/shared/seo/JsonLd";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -69,12 +69,23 @@ const SITE_JSON_LD = {
       url: SITE_URL,
       logo: `${SITE_URL}${OG_IMAGE}`,
       email: "calligro.team@gmail.com",
+      sameAs: Object.values(BRAND_PROFILES),
       description: HOME_DESCRIPTION,
+    },
+    {
+      "@type": "MobileApplication",
+      name: "Calligro: Learn Calligraphy – كاليغرو",
+      operatingSystem: "iOS, Android",
+      applicationCategory: "EducationalApplication",
+      installUrl: [BRAND_PROFILES.appStore, BRAND_PROFILES.googlePlay],
+      publisher: { "@id": `${SITE_URL}/#org` },
+      offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
     },
     {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
       name: "كاليغرو Calligro",
+      alternateName: ["Calligro Academy", "أكاديمية كاليغرو", "كاليغرو"],
       url: SITE_URL,
       inLanguage: "ar",
       publisher: { "@id": `${SITE_URL}/#org` },

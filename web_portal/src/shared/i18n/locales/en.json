@@ -725,5 +725,7 @@
   "checkout.trust_secure": "Secure, encrypted payment by Whop. We never store your card",
   "checkout.trust_instant": "Enrolled in the course right after paying",
   "checkout.trust_refund": "Full refund if you cancel before the first class.",
-  "checkout.refund_link": "Refund policy"
+  "checkout.refund_link": "Refund policy",
+  "footer.brand_line": "Calligro (كاليغرو) – online Arabic calligraphy academy",
+  "footer.follow": "Follow us"
 }

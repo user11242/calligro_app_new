@@ -744,5 +744,7 @@
   "checkout.trust_secure": "دفع آمن ومشفّر عبر Whop، ولا نحتفظ ببيانات بطاقتك",
   "checkout.trust_instant": "تسجيل فوري في الدورة بعد الدفع مباشرة",
   "checkout.trust_refund": "استرداد كامل إذا ألغيت قبل الحصة الأولى.",
-  "checkout.refund_link": "سياسة الاسترداد"
+  "checkout.refund_link": "سياسة الاسترداد",
+  "footer.brand_line": "كاليغرو – أكاديمية تعليم الخط العربي أونلاين",
+  "footer.follow": "تابعنا"
 }
