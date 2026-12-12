@@ -29,6 +29,7 @@ export default function Footer() {
               <ul className="space-y-1.5 flex flex-col">
                 <Link href="/courses" className="text-xs font-bold text-white hover:text-white/70 transition-colors uppercase tracking-widest">{t("nav.courses")}</Link>
                 <Link href="/teachers" className="text-xs font-bold text-white hover:text-white/70 transition-colors uppercase tracking-widest">{t("nav.teachers")}</Link>
+                <Link href="/learn" className="text-xs font-bold text-white hover:text-white/70 transition-colors uppercase tracking-widest">{t("footer.learn")}</Link>
               </ul>
             </div>
             <div className="space-y-3">

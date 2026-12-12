@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { SITE_URL } from '@/shared/seo/site'
 import { getSeoIndex } from '@/shared/seo/catalog.server'
+import { SCRIPTS } from '@/features/learn/domain/scripts'
 
 export const revalidate = 3600
 
@@ -17,6 +18,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     page('', 'daily', 1),
     page('/courses', 'daily', 0.9),
+    page('/learn', 'weekly', 0.9),
+    ...SCRIPTS.map((s) => page(`/learn/${s.slug}`, 'weekly', 0.85)),
     page('/teachers', 'weekly', 0.8),
     page('/about', 'monthly', 0.7),
     page('/download', 'monthly', 0.6),

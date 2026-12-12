@@ -727,5 +727,6 @@
   "checkout.trust_refund": "Full refund if you cancel before the first class.",
   "checkout.refund_link": "Refund policy",
   "footer.brand_line": "Calligro (كاليغرو) – online Arabic calligraphy academy",
-  "footer.follow": "Follow us"
+  "footer.follow": "Follow us",
+  "footer.learn": "Learn Arabic calligraphy"
 }

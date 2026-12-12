@@ -746,5 +746,6 @@
   "checkout.trust_refund": "استرداد كامل إذا ألغيت قبل الحصة الأولى.",
   "checkout.refund_link": "سياسة الاسترداد",
   "footer.brand_line": "كاليغرو – أكاديمية تعليم الخط العربي أونلاين",
-  "footer.follow": "تابعنا"
+  "footer.follow": "تابعنا",
+  "footer.learn": "تعلّم الخط العربي"
 }
